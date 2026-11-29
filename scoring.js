@@ -20,6 +20,9 @@
     this.s2 = data.scale * data.scale;
     this.cache = new Map();
     this.hitRank = 10;
+    // Ranks are counted among the most common words only, so rare words and misspellings
+    // can still be used as hints but don't crowd out normal words at the top.
+    this.ref = Math.min(data.ref || 50000, this.words.length);
   }
 
   Engine.prototype.setHitRank = function (k) {
@@ -42,9 +45,10 @@
     if (this.cache.has(target)) return this.cache.get(target);
     const t = this.index.get(target);
     if (t === undefined) throw new Error('Unknown word: ' + target);
-    const n = this.words.length, all = new Float64Array(n - 1);
-    for (let i = 0, j = 0; i < n; i++) if (i !== t) all[j++] = this.cos(t, i);
-    const sorted = all.slice().sort().reverse();
+    const n = this.ref, all = new Float64Array(n);
+    let j = 0;
+    for (let i = 0; i < n; i++) if (i !== t) all[j++] = this.cos(t, i);
+    const sorted = all.slice(0, j).sort().reverse();
     const RANKS = [1, this.hitRank, Math.max(100, this.hitRank * 4), 1000, 10000];
     const anchors = RANKS.map(r => sorted[Math.min(r, sorted.length) - 1]);
     const p = { t, anchors, min: sorted[sorted.length - 1], sorted };
@@ -86,7 +90,7 @@
 
   // Nearest neighbors (for the end-of-turn reveal)
   Engine.prototype.nearest = function (target, k, exclude) {
-    const p = this.profile(target), n = this.words.length, out = [];
+    const p = this.profile(target), n = this.ref, out = [];
     for (let i = 0; i < n; i++) if (i !== p.t) out.push([i, this.cos(p.t, i)]);
     out.sort((x, y) => y[1] - x[1]);
     const res = [];
@@ -107,6 +111,9 @@
     if (hint === target) return true;
     const forms = [target + 's', target + 'es', target.replace(/y$/, 'ies'), target.replace(/(s|es)$/, '')];
     if (forms.includes(hint)) return true;
+    // Short hidden words: block compounds (catnip, wildcat) but not price/ice or monkey/key
+    if (target.length >= 3 && hint.startsWith(target) && hint.length - target.length >= 3) return true;
+    if (target.length >= 3 && hint.endsWith(target) && hint.length - target.length >= 4) return true;
     const [a, b] = hint.length < target.length ? [hint, target] : [target, hint];
     return a.length >= 4 && b.includes(a);
   }

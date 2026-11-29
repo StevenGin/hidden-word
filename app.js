@@ -592,7 +592,7 @@
         Surviving all three stages is worth 6 in total.</li>
       <li>Round 2 scores double. Highest score wins.</li>
     </ol>
-    <p class="small">Scores are calibrated per hidden word out of 50,000 words: by default the 10 closest words score 95%+, 88% ≈ top 100, 65% ≈ top 1,000.</p>`;
+    <p class="small">Scores are calibrated per hidden word: by default the 10 closest common words score 95%+, 88% ≈ top 100, 65% ≈ top 1,000.</p>`;
 
   function hintTable(hints) {
     if (!hints.length) return '';

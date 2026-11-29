@@ -2,7 +2,7 @@
 
 A local party version of the "Hidden Word" game from *The Devil's Plan 3*. One laptop is the setter's private screen. A second window goes on the TV for everyone. Guesses are written on paper.
 
-Everything runs in the browser and works offline. The similarity scoring uses bundled word vectors for 50,000 English words (ConceptNet Numberbatch blended with word2vec), so there are no API keys or servers.
+Everything runs in the browser and works offline. The similarity scoring uses bundled word vectors for 120,000 English words (ConceptNet Numberbatch blended with word2vec), so there are no API keys or servers.
 
 ## Setup
 
@@ -27,7 +27,7 @@ You can change all the numbers on the setup screen (tries, timers, threshold, ho
 
 ## How scores work
 
-Raw similarity numbers mean different things for different words, so scores are calibrated by **rank** among each hidden word's 50,000 neighbors:
+Raw similarity numbers mean different things for different words, so scores are calibrated by **rank** among the 50,000 most common words. Rarer words (moggie, dosh, frappuccino) can still be used as hints and get a score, but they don't take up the top spots:
 
 | Score | Meaning |
 |---|---|
@@ -51,9 +51,9 @@ Four free English vector sets were compared on SimLex-999, a benchmark of human 
 | ConceptNet Numberbatch 17.06 | **0.65** | **0.82** |
 | **Numberbatch + word2vec (used)** | 0.58 | 0.79 |
 
-Numberbatch alone scores best but has odd neighbors (apple → ipad, acer; dragon → kirin, naga). Averaging with word2vec fixes most of those (apple → pear, fruit) at a small cost. The result is compressed to 256 dimensions (no loss on the benchmark) and int8. To rerun the comparison, see `tools/eval/`.
+Numberbatch alone scores best but has odd neighbors (apple → ipad, acer; dragon → kirin, naga). Averaging with word2vec fixes most of those (apple → pear, fruit) at a small cost. The vocabulary is the 120,000 most frequent single words in word2vec that Numberbatch also has, so it includes proper nouns (paris, starbucks, vesuvius) and newer words (meow, barista, hashtag). Words newer than about 2017 (selfie, emoji, tiktok) and two-word phrases aren't included. The vectors are compressed to 200 dimensions and int8. To rerun the comparison, see `tools/eval/`.
 
-Limits: static word vectors still rate "siblings" close, so cat–dog clears 95%. Plurals and words containing the hidden word are blocked as hints.
+Limits: static word vectors still rate "siblings" close, so cat–dog clears 95%. Plurals, words containing the hidden word, and compounds built on short hidden words (catnip or wildcat for cat) are blocked as hints.
 
 ## Files
 
@@ -61,12 +61,12 @@ Limits: static word vectors still rate "siblings" close, so cat–dog clears 95%
 - `scoring.js`: the similarity engine
 - `words.js`: the vocabulary, the hidden-word list, and int8-quantized vectors (generated)
 - `tools/nouns.txt`: the hidden-word pool. Edit it and rebuild to change which words come up.
-- `tools/build_vectors.py`: rebuilds `words.js`. Download these three files from the [gensim-data releases](https://github.com/RaRe-Technologies/gensim-data/releases): `glove-wiki-gigaword-100` (used only for word-frequency order), `conceptnet-numberbatch-17-06-300` and `word2vec-google-news-300`. Then run:
+- `tools/build_vectors.py`: rebuilds `words.js`. Download `conceptnet-numberbatch-17-06-300` and `word2vec-google-news-300` from the [gensim-data releases](https://github.com/RaRe-Technologies/gensim-data/releases). Then run (needs about 3 GB of RAM):
 
   ```
   pip install numpy gensim
-  python3 tools/build_vectors.py glove-wiki-gigaword-100.gz conceptnet-numberbatch-17-06-300.gz word2vec-google-news-300.gz 50000 256
+  python3 tools/build_vectors.py conceptnet-numberbatch-17-06-300.gz word2vec-google-news-300.gz 120000 200
   ```
 - `tools/eval/`: the scripts behind the vector comparison above
 
-Word vectors: [ConceptNet Numberbatch](https://github.com/commonsense/conceptnet-numberbatch) 17.06 (Speer, Chin & Havasi, 2017), CC BY-SA 4.0, so `words.js` is CC BY-SA 4.0 too. [word2vec Google News](https://code.google.com/archive/p/word2vec/) (Mikolov et al., 2013), Apache 2.0. Word frequency order from [GloVe](https://nlp.stanford.edu/projects/glove/), PDDL.
+Word vectors: [ConceptNet Numberbatch](https://github.com/commonsense/conceptnet-numberbatch) 17.06 (Speer, Chin & Havasi, 2017), CC BY-SA 4.0, so `words.js` is CC BY-SA 4.0 too. [word2vec Google News](https://code.google.com/archive/p/word2vec/) (Mikolov et al., 2013), Apache 2.0.
