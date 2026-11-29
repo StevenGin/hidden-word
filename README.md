@@ -17,13 +17,13 @@ The two windows sync automatically, and the TV never receives the hidden word un
 
 - Each round, every player takes one turn as the **setter**, in a shuffled order. Everyone else guesses.
 - The setter has a private envelope of 5 nouns and picks one as the hidden word. Unused words carry over to later rounds.
-- **Hint (each stage):** the setter types one-word hints on the laptop until one scores **95%+** similarity. Only that hint goes on the TV. The goal is a hint the AI rates as close but people can't easily crack. The TV shows how many tries the setter is taking.
+- **Hint (each stage):** the setter types one-word hints on the laptop until one scores **95%+** similarity. Every miss is also shown on the TV with its score, so misses give information away. The goal is to hit 95% quickly with a hint people can't easily crack.
 - After **20** misses, or when time runs out, the game reveals the **closest word** to the hidden word instead, which usually gives it away.
 - **Guess:** everyone else secretly writes a guess on paper before the timer ends, then all papers are revealed together. The setter ticks off who was right. There's also a "check a guess" box for close calls like plurals.
 - If anyone is right, they score **1** point and the turn ends. If nobody is right, the setter scores **1 / 2 / 3** and play moves on to the next stage, where the setter needs another 95% hint. Surviving all three stages is worth 6.
 - Scores double from round 2 on. Highest total wins.
 
-You can change all the numbers on the setup screen (tries, timers, threshold, points, rounds). You can also choose to show the setter's missed tries on the TV.
+You can change all the numbers on the setup screen (tries, timers, threshold, points, rounds). You can also hide missed tries from the TV, so only the 95% hint is shown.
 
 ## How scores work
 

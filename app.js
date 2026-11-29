@@ -13,7 +13,7 @@
   try { chan = new BroadcastChannel('hidden-word'); } catch (e) { /* older browsers */ }
 
   const DEFAULTS = {
-    rounds: 2, maxAttempts: 20, hintSeconds: 180, guessSeconds: 75, threshold: 95, showAttempts: false,
+    rounds: 2, maxAttempts: 20, hintSeconds: 180, guessSeconds: 75, threshold: 95, showAttempts: true,
     guessPoints: [1, 1, 1], setterPoints: [1, 2, 3], doubleRound2: true,
   };
 
@@ -55,7 +55,7 @@
         phase: S.phase, players: S.players.map(p => ({ name: p.name, score: p.score })),
         order: S.order, pos: S.pos, round: S.round, rounds: S.settings.rounds, stage: S.stage,
         hints: S.hints, attemptCount: (S.attempts || []).filter(a => a.stage === S.stage).length,
-        attempts: S.settings.showAttempts ? (S.attempts || []).filter(a => a.stage === S.stage) : null,
+        attempts: S.settings.showAttempts ? (S.attempts || []).filter(a => !S.hints.some(h => h.word === a.word)) : null,
         endReason: S.endReason, endsAt: S.endsAt, pausedLeft: S.pausedLeft,
         lastResult: S.lastResult, mult: mult(), settings: S.settings,
         word: revealed ? S.word : null, nearest: revealed ? S.nearest : null, sent: now(),
@@ -111,7 +111,7 @@
       if (!w) return;
       if (!/^[a-z]+$/.test(w)) { ui.msg = 'One word, letters only. (Not counted.)'; return render(); }
       if (HW.formClash(S.word, w)) { ui.msg = `“${w}” is too close in spelling to the hidden word. (Not counted.)`; return render(); }
-      if (S.hints.some(h => h.word === w) || stageAttempts().some(h => h.word === w)) { ui.msg = `You already tried “${w}”. (Not counted.)`; return render(); }
+      if (S.hints.some(h => h.word === w) || S.attempts.some(h => h.word === w)) { ui.msg = `You already tried “${w}”. (Not counted.)`; return render(); }
       if (!engine.has(w)) { ui.msg = `“${w}” isn't in the word list. Try a more common word. (Not counted.)`; return render(); }
       const score = engine.score(S.word, w);
       commit(s => {
@@ -259,7 +259,7 @@
             <p>Keep typing one-word hints until one scores <b>${S.settings.threshold}%+</b>. Only that hint goes on the TV.
             Find one that's close by the AI's measure but hard for people to crack.
             You get <b>${S.settings.maxAttempts}</b> tries and <b>${S.settings.hintSeconds}s</b>. If you run out, the game reveals the closest word to yours, which gives a lot away.
-            ${S.settings.showAttempts ? 'Your misses are shown on the TV too.' : 'Your misses stay private, but everyone sees how many tries you took.'}</p>
+            ${S.settings.showAttempts ? 'Careful: every miss is shown on the TV with its score, so misses give information away too.' : 'Your misses stay private, but everyone sees how many tries you took.'}</p>
             <button class="big primary" data-act="startHints">Start stage ${S.stage} hints</button>`;
         }
         case 'hints': {
@@ -272,7 +272,7 @@
               <button class="primary">Submit</button>
             </form>
             <div class="msg ${ui.msgKind}">${esc(ui.msg)}</div>
-            ${tries.length ? `<h3 class="small">Your tries this stage (private)</h3>${hintTable(tries)}` : ''}
+            ${tries.length ? `<h3 class="small">Your tries this stage${S.settings.showAttempts ? ' (shown on TV)' : ' (private)'}</h3>${hintTable(tries)}` : ''}
             <button data-act="giveUp">Give up (auto hint)</button>`;
         }
         case 'hintsDone': {
@@ -314,7 +314,7 @@
 
     function renderSetup() {
       const saved = (() => { try { return JSON.parse(localStorage.getItem('hw-setup')) || {}; } catch (e) { return {}; } })();
-      const st = { ...DEFAULTS, ...(saved.settings || {}) };
+      const st = { ...DEFAULTS, ...(saved.v === 2 ? saved.settings : {}) };
       $app.innerHTML = `
         <main class="setup">
           <h1>Hidden Word</h1>
@@ -359,8 +359,8 @@
           guessPoints: pts('guessPoints'), setterPoints: pts('setterPoints'),
           doubleRound2: document.getElementById('doubleRound2').checked,
         };
-        if (!settings.guessPoints || !settings.setterPoints) { m.textContent = 'Points need three numbers, like 6/3/1.'; return; }
-        localStorage.setItem('hw-setup', JSON.stringify({ names, settings }));
+        if (!settings.guessPoints || !settings.setterPoints) { m.textContent = 'Points need three numbers, like 1/2/3.'; return; }
+        localStorage.setItem('hw-setup', JSON.stringify({ v: 2, names, settings }));
         startGame(names, settings);
       };
       document.getElementById('tryForm').onsubmit = e => {
@@ -499,6 +499,17 @@
     }
 
     function hintsView() {
+      return hitsView() + missesView();
+    }
+
+    function missesView() {
+      if (!P.attempts || !P.attempts.length) return '';
+      const list = P.attempts.slice().sort((a, b) => b.score - a.score);
+      return `<div class="tv-hintgroup"><div class="grouplabel">MISSED TRIES (UNDER ${P.settings.threshold}%)</div>
+        <div class="misses">${list.map(a => `<span class="${a.stage === P.stage && P.phase === 'hints' ? 'fresh' : ''}">${esc(a.word)} <b>${a.score.toFixed(1)}%</b></span>`).join('')}</div></div>`;
+    }
+
+    function hitsView() {
       if (!P.hints.length) return '';
       return `<div class="tv-hintgroup"><div class="grouplabel">HINTS</div>${P.hints.map((h, i) => `
         <div class="tv-hint ${i === P.hints.length - 1 && h.stage === P.stage ? 'closest' : ''} ${h.auto ? 'auto' : ''}">
@@ -511,9 +522,8 @@
     function attemptsView() {
       const n = P.attemptCount || 0, max = P.settings.maxAttempts;
       const dots = Array.from({ length: max }, (_, i) => `<span class="dot ${i < n ? 'used' : ''}"></span>`).join('');
-      const misses = P.attempts ? `<div class="misses">${P.attempts.map(a => `<span>${esc(a.word)} <b>${a.score.toFixed(0)}%</b></span>`).join('')}</div>` : '';
       return `<div class="tv-attempts"><div class="eyebrow">STAGE ${P.stage} · ${esc(P.players[P.order[P.pos]].name)} IS HUNTING FOR A ${P.settings.threshold}% HINT</div>
-        <div class="trycount">TRY <b>${Math.min(n + 1, max)}</b> / ${max}</div><div class="dots">${dots}</div>${misses}</div>`;
+        <div class="trycount">TRY <b>${Math.min(n + 1, max)}</b> / ${max}</div><div class="dots">${dots}</div></div>`;
     }
 
     function stageView(sp) {
@@ -571,7 +581,7 @@
       <li>Each round, every player takes one turn as the <b>setter</b>, in the shuffled order. Everyone else guesses.</li>
       <li>The setter picks a hidden word from their private envelope of 5 nouns. Unused words carry over to later rounds.</li>
       <li><b>Hint (each stage):</b> the setter types one-word hints on the laptop until one scores <b>95%+</b> similarity to the hidden word.
-        Only that hint is shown on the TV. The trick is finding one that the AI rates as close but people won't easily crack.
+        Every miss is shown on the TV with its score too, so the trick is hitting 95% fast with a hint that's hard for people to crack.
         After <b>20</b> misses (or when time runs out) the game reveals the closest word to the hidden word instead, which usually gives it away.</li>
       <li><b>Guess:</b> everyone else secretly writes one guess on paper before the timer ends, then all papers are revealed together.</li>
       <li>If anyone is right, they score 1 point and the turn ends. If nobody is right, the setter scores (1 / 2 / 3) and play moves to the next stage, where the setter must find another 95% hint.

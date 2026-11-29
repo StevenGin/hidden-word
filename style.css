@@ -146,3 +146,7 @@ body.tv { overflow: hidden; height: 100vh; font-size: 1.6vw; background: radial-
 .tv-hint.auto .bar span { background: var(--red); }
 .eyebrow { text-transform: uppercase; }
 .tv-center.small-top .big-msg { font-size: 3em; }
+.misses { justify-content: flex-start; margin-top: .5vh; }
+.misses span { font-size: 1.15em; }
+.misses span b { color: var(--text); margin-left: .3vw; }
+.misses span.fresh { outline: 1px solid #4a4a57; animation: slidein .35s ease-out; }
