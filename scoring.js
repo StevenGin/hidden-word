@@ -1,15 +1,21 @@
-// Similarity engine: GloVe cosine similarity, rescaled per hidden word by neighbor rank
+// Similarity engine: word-vector cosine similarity, rescaled per hidden word by neighbor rank
 // so scores mean the same thing for every word:
 //   99.5 = the single nearest word, 95 = the Kth nearest (K = hitRank, default 10),
 //   88 = top 100, 65 = top 1,000, 30 = top 10,000.
-// So K words per hidden word clear the 95% bar.
+// Ranks are counted among distinct, non-synonym common words:
+//   - plurals share a slot with their singular (kitten/kittens count once)
+//   - confirmed synonyms of the hidden word (synonyms.js) don't take a slot, but still score high
+//   - words blocked as hints (plurals or compounds of the hidden word) don't take a slot
+// So K distinct words, plus any synonyms, clear the 95% bar.
 (function (root) {
   const SCORES = [99.5, 95, 88, 65, 30];
+  const NOT_PLURAL = new Set(['series', 'species', 'news', 'physics', 'mathematics', 'politics', 'economics', 'athletics', 'gymnastics', 'electronics', 'graphics', 'measles', 'diabetes', 'herpes', 'goes', 'does', 'yes']);
 
-  function Engine(data) {
+  function Engine(data, synonyms) {
     this.dim = data.dim;
     this.words = data.words.split('|');
     this.nouns = data.nouns;
+    this.syn = synonyms || {};
     this.index = new Map(this.words.map((w, i) => [w, i]));
     const bin = (typeof atob === 'function')
       ? atob(data.vecs)
@@ -23,7 +29,20 @@
     // Ranks are counted among the most common words only, so rare words and misspellings
     // can still be used as hints but don't crowd out normal words at the top.
     this.ref = Math.min(data.ref || 50000, this.words.length);
+    // Singular form of each common word (kittens -> kitten), so plurals share a rank slot.
+    this.lemma = new Int32Array(this.ref);
+    for (let i = 0; i < this.ref; i++) this.lemma[i] = this.baseIndex(this.words[i], i);
   }
+
+  Engine.prototype.baseIndex = function (w, self) {
+    const tries = [];
+    if (/(ss|us|is|ws)$/.test(w) || NOT_PLURAL.has(w)) return self; // glass, bus, crisis, news
+    if (w.endsWith('ies')) tries.push(w.slice(0, -3) + 'y');               // cities -> city
+    if (w.endsWith('s')) tries.push(w.slice(0, -1)); // cafes -> cafe
+    if (w.endsWith('es')) tries.push(w.slice(0, -2));                      // boxes -> box
+    for (const b of tries) { const j = b.length >= 3 ? this.index.get(b) : undefined; if (j !== undefined && j !== self) return j; }
+    return self;
+  };
 
   Engine.prototype.setHitRank = function (k) {
     k = Math.max(2, Math.min(50, Math.round(k) || 10));
@@ -31,6 +50,8 @@
   };
 
   Engine.prototype.has = function (w) { return this.index.has(normalize(w)); };
+  Engine.prototype.synonyms = function (target) { return this.syn[normalize(target)] || []; };
+  Engine.prototype.isSynonym = function (target, w) { return this.synonyms(target).includes(normalize(w)); };
 
   Engine.prototype.cos = function (a, b) {
     const d = this.dim, v = this.vecs;
@@ -45,13 +66,23 @@
     if (this.cache.has(target)) return this.cache.get(target);
     const t = this.index.get(target);
     if (t === undefined) throw new Error('Unknown word: ' + target);
-    const n = this.ref, all = new Float64Array(n);
-    let j = 0;
-    for (let i = 0; i < n; i++) if (i !== t) all[j++] = this.cos(t, i);
-    const sorted = all.slice(0, j).sort().reverse();
+    const n = this.ref, c = new Float64Array(n), ord = [];
+    for (let i = 0; i < n; i++) { c[i] = this.cos(t, i); if (i !== t) ord.push(i); }
+    ord.sort((x, y) => c[y] - c[x]);
+    const syn = new Set(this.synonyms(target));
+    const seenNear = new Set(), seenRank = new Set();
+    const sorted = [], near = [];
+    for (const i of ord) {
+      const w = this.words[i], key = this.lemma[i];
+      if (formClash(target, w)) continue;          // blocked as a hint: takes no slot
+      if (!seenNear.has(key)) { seenNear.add(key); near.push(i); }
+      if (syn.has(w) || syn.has(this.words[key])) continue; // synonym: scores high, takes no slot
+      if (seenRank.has(key)) continue;             // plural of a word already counted
+      seenRank.add(key); sorted.push(c[i]);
+    }
     const RANKS = [1, this.hitRank, Math.max(100, this.hitRank * 4), 1000, 10000];
     const anchors = RANKS.map(r => sorted[Math.min(r, sorted.length) - 1]);
-    const p = { t, anchors, min: sorted[sorted.length - 1], sorted };
+    const p = { t, anchors, min: sorted[sorted.length - 1], sorted, near };
     this.cache.set(target, p);
     return p;
   };
@@ -78,7 +109,8 @@
     return Math.round(Math.min(99.9, Math.max(0, s)) * 10) / 10;
   };
 
-  // Rank of word among target's neighbors (1 = nearest)
+  // Rank of word among target's counted neighbors (1 = nearest). A synonym or plural reports
+  // the rank it would have if it were counted.
   Engine.prototype.rank = function (target, word) {
     const p = this.profile(target), i = this.index.get(normalize(word));
     if (i === undefined) return null;
@@ -88,15 +120,12 @@
     return lo + 1;
   };
 
-  // Nearest neighbors (for the end-of-turn reveal)
+  // Nearest distinct common words, synonyms included (for the auto hint and the end-of-turn reveal)
   Engine.prototype.nearest = function (target, k, exclude) {
-    const p = this.profile(target), n = this.ref, out = [];
-    for (let i = 0; i < n; i++) if (i !== p.t) out.push([i, this.cos(p.t, i)]);
-    out.sort((x, y) => y[1] - x[1]);
-    const res = [];
-    for (const [i] of out) {
+    const p = this.profile(target), res = [];
+    for (const i of p.near) {
       const w = this.words[i];
-      if (formClash(target, w) || (exclude && exclude(w))) continue;
+      if (exclude && exclude(w)) continue;
       res.push(w);
       if (res.length >= k) break;
     }

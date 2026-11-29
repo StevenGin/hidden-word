@@ -21,7 +21,7 @@
   /* ============================== HOST ============================== */
   function initHost() {
     document.body.classList.add('host');
-    const engine = new HW.Engine(window.HW_DATA);
+    const engine = new HW.Engine(window.HW_DATA, window.HW_SYN);
     let S = load();
     let history = [];
     let tvWin = null;
@@ -332,7 +332,7 @@
               <label>Hint time (sec) <input type="number" id="hintSeconds" min="15" max="900" value="${st.hintSeconds}"></label>
               <label>Guess time (sec) <input type="number" id="guessSeconds" min="10" max="600" value="${st.guessSeconds}"></label>
               <label>Score a hint must hit (%) <input type="number" id="threshold" min="50" max="100" value="${st.threshold}"></label>
-              <label>Words per hidden word that reach 95% <input type="number" id="hitRank" min="2" max="50" value="${st.hitRank}"></label>
+              <label>Words that reach 95% (synonyms and plurals don't count) <input type="number" id="hitRank" min="2" max="50" value="${st.hitRank}"></label>
               <label class="row"><input type="checkbox" id="showAttempts" ${st.showAttempts ? 'checked' : ''}> Show missed tries on the TV</label>
               <label>Guesser points, stages 1/2/3 <input id="guessPoints" value="${st.guessPoints.join('/')}"></label>
               <label>Setter points, stages 1/2/3 <input id="setterPoints" value="${st.setterPoints.join('/')}"></label>
@@ -592,7 +592,7 @@
         Surviving all three stages is worth 6 in total.</li>
       <li>Round 2 scores double. Highest score wins.</li>
     </ol>
-    <p class="small">Scores are calibrated per hidden word: by default the 10 closest common words score 95%+, 88% ≈ top 100, 65% ≈ top 1,000.</p>`;
+    <p class="small">Scores are calibrated per hidden word: by default the 10 closest distinct common words score 95%+, plus direct synonyms (they don't use up a spot), 88% ≈ top 100, 65% ≈ top 1,000.</p>`;
 
   function hintTable(hints) {
     if (!hints.length) return '';
