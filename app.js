@@ -4,7 +4,7 @@
  * Windows sync via BroadcastChannel + postMessage + localStorage (works from file:// and https). */
 (function () {
   'use strict';
-  const VERSION = 'v14';  // bump with the ?v= numbers in index.html on every release
+  const VERSION = 'v15';  // bump with the ?v= numbers in index.html on every release
   const IS_TV = new URLSearchParams(location.search).get('view') === 'tv';
   const KEY_STATE = 'hw-state-v1', KEY_PUB = 'hw-public-v1';
   const $app = document.getElementById('app');

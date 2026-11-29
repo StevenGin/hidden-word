@@ -12,7 +12,7 @@ Everything runs in the browser and works offline. The similarity scoring uses bu
 4. Enter player names. You can also add **your own envelope words** (inside jokes, the birthday person's name). Each one is guaranteed to land in someone's envelope.
 5. Click **Practice round first** to have the computer set one word while everyone learns the game (no points), or **Start game**.
 
-The version number (like `v14`) shows on the setup screen and in the TV's top-left corner. If it doesn't match the latest version, hard-refresh (Cmd+Shift+R or Ctrl+Shift+R).
+The version number (like `v15`) shows on the setup screen and in the TV's top-left corner. If it doesn't match the latest version, hard-refresh (Cmd+Shift+R or Ctrl+Shift+R).
 
 ### Using it
 
@@ -91,7 +91,9 @@ Limits: static word vectors still rate "siblings" close, so cat–dog clears 95%
 
 ### The hidden-word pool
 
-`tools/nouns.txt` holds everyday nouns, and `tools/double.txt` holds 62 double-meaning ones. There are 364 hidden words in total, and every envelope gets at least two double-meaning words, marked **two meanings** on the envelope screen. A setter can hint at one meaning while everyone chases the other.
+`tools/nouns.txt` holds everyday nouns, and `tools/double.txt` holds 62 double-meaning ones. There are 255 hidden words in total, and every envelope gets at least two double-meaning words, marked **two meanings** on the envelope screen. A setter can hint at one meaning while everyone chases the other.
+
+**Words whose closest words are all "more of the same kind" were removed.** *Cat*'s closest words are just other animals, and *coffee*'s are just other drinks, which makes for flat hints. For each word, the game checked what share of its 50 closest words are synonyms or nouns in the same WordNet category (animal, food, artifact and so on). 109 words at 70% or higher were dropped, including most animals, foods, fruits, rooms and vehicles. Double-meaning words were kept regardless. The words that remain have more varied neighbors: *funeral* (mourners, casket, cemetery), *campfire* (embers, cookout), *rainbow* (shimmering, sparkly, pink).
 
 A word goes in the double-meaning list only if **each** meaning can reach 95% on its own. Some examples:
 
