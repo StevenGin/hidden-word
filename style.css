@@ -218,3 +218,4 @@ kbd { font: inherit; font-size: .75em; opacity: .75; border: 1px solid rgba(255,
 .rules li { margin: .45em 0; }
 .rules li b { color: var(--text); }
 .rules li { color: #cfcdd9; }
+.dbl { display: block; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); font-weight: 600; margin-top: 2px; }

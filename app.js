@@ -4,7 +4,7 @@
  * Windows sync via BroadcastChannel + postMessage + localStorage (works from file:// and https). */
 (function () {
   'use strict';
-  const VERSION = 'v12';  // bump with the ?v= numbers in index.html on every release
+  const VERSION = 'v13';  // bump with the ?v= numbers in index.html on every release
   const IS_TV = new URLSearchParams(location.search).get('view') === 'tv';
   const KEY_STATE = 'hw-state-v1', KEY_PUB = 'hw-public-v1';
   const $app = document.getElementById('app');
@@ -24,6 +24,7 @@
     document.body.classList.add('host');
     const engine = new HW.Engine(window.HW_DATA, window.HW_SYN, window.HW_REAL);
     if (window.HW_NOUNS) engine.nouns = window.HW_NOUNS;
+    const DOUBLE = new Set(window.HW_DOUBLE || []);
     let S = load();
     let history = [];
     let tvWin = null;
@@ -90,6 +91,9 @@
       const pool = shuffle(engine.nouns.filter(w => !custom.includes(w)));
       const envs = names.map(() => []);
       custom.forEach((w, i) => envs[i % names.length].push(w));
+      // Every envelope gets at least one double-meaning word (the most interesting to play)
+      const doubles = shuffle(pool.filter(w => DOUBLE.has(w)));
+      envs.forEach(e => { if (!e.some(w => DOUBLE.has(w)) && e.length < 5 && doubles.length) { const d = doubles.pop(); e.push(d); pool.splice(pool.indexOf(d), 1); } });
       envs.forEach(e => { while (e.length < 5) e.push(pool.pop()); shuffle(e); });
       commit(() => {
         S = {
@@ -366,7 +370,8 @@
           const left = sp.envelope.filter(w => !sp.used.includes(w));
           return `<h2>${esc(sp.name)}, pick your hidden word</h2>
             <p>Your envelope${S.round > 1 ? ' (words you already used are gone)' : ''}:</p>
-            <div class="envelope">${left.map(w => `<button class="big" data-act="choose" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+            <div class="envelope">${left.map(w => `<button class="big" data-act="choose" data-w="${esc(w)}">${esc(w)}${DOUBLE.has(w) ? '<span class="dbl">two meanings</span>' : ''}</button>`).join('')}</div>
+            ${left.some(w => DOUBLE.has(w)) ? '<p class="small">Words marked <b>two meanings</b> can reach 95% through either meaning: hint at one while everyone chases the other.</p>' : ''}
             <p class="small">Words you don't pick now stay in your envelope for later rounds.</p>`;
         }
         case 'ready': {

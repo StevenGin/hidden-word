@@ -85,17 +85,36 @@ Limits: static word vectors still rate "siblings" close, so cat–dog clears 95%
 
 ### The hidden-word pool
 
-`tools/nouns.txt` holds 390 everyday nouns. They were checked so each word's closest words match the meaning a player would intend. Seven were swapped out because their neighbors followed a different sense:
+`tools/nouns.txt` holds 409 everyday nouns, checked so each one's closest words make sense for the meaning a player would intend.
 
-| Removed | Its closest words were |
-|---|---|
-| key | crucial, important |
-| umbrella | auspices, organization |
-| net | profit, earnings |
-| chain | retailer, stores |
-| watch | see, observe |
-| magnet | attraction, lure |
-| shield | protect, safeguard |
+**Double-meaning words make the best hidden words.** A setter can hint at one meaning while everyone chases the other. `tools/double.txt` lists 25 words where **each** meaning can reach 95% on its own:
+
+| Word | Meaning 1 | Meaning 2 |
+|---|---|---|
+| watch | wristwatch | observe, tv |
+| crane | stork | forklift |
+| bark | tree | woof |
+| mole | spy | freckle |
+| cell | prison | phone, membrane |
+| pool | swimming | billiards |
+| organ | harpsichord | kidney |
+| bow | arrow | ribbon, curtsy |
+
+The full list also includes umbrella, net, chain, shield, seal, palm, club, bug, rock, plant, bulb, glass, ring, star, mouse, nail and crown. Every envelope gets at least one double-meaning word, marked **two meanings** on the envelope screen.
+
+Some words were left out because one meaning barely registers in the data, so a setter thinking of that meaning couldn't reach 95%:
+
+| Word | Weak meaning | Best hint for it |
+|---|---|---|
+| key | lock | lock 94, door 74 |
+| magnet | metal | metal 86, fridge 37 |
+| bat | animal | vampire 75 |
+| bank | river | river 85 |
+| spring | coil | coil 66 |
+| date | romantic | boyfriend 64 |
+| match | matchstick | flame 36 |
+
+To test a candidate, use **Try the scorer** on the setup screen with a hint word for each meaning.
 
 ## Files
 
@@ -103,7 +122,7 @@ Limits: static word vectors still rate "siblings" close, so cat–dog clears 95%
 - `scoring.js`: the similarity engine
 - `words.js`: the vocabulary and int8-quantized vectors (generated, 32 MB)
 - `lexicon.js`: the hidden-word pool, real-word flags and confirmed synonyms (generated)
-- `tools/nouns.txt`: the hidden-word pool. Edit it, then run `node tools/build_lexicon.js`.
+- `tools/nouns.txt`: the hidden-word pool. `tools/double.txt`: the double-meaning words. After editing either one, run `node tools/build_lexicon.js`.
 - `tools/build_vectors.py`: rebuilds `words.js`. Download `conceptnet-numberbatch-17-06-300` and `word2vec-google-news-300` from the [gensim-data releases](https://github.com/RaRe-Technologies/gensim-data/releases), then run (needs about 3 GB of RAM):
   ```
   pip install numpy gensim

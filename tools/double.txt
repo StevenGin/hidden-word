@@ -1,0 +1,27 @@
+# Double-meaning hidden words: each meaning can reach 95% on its own (checked with the scorer).
+# Every envelope gets at least one of these. Rebuild lexicon.js after editing: node tools/build_lexicon.js
+watch
+umbrella
+net
+chain
+shield
+seal
+crane
+bark
+palm
+club
+mole
+organ
+bow
+bug
+rock
+plant
+bulb
+cell
+pool
+glass
+ring
+star
+mouse
+nail
+crown
