@@ -6,16 +6,18 @@
 //   - plurals share a slot with their singular (kitten/kittens count once)
 //   - confirmed synonyms of the hidden word (synonyms.js) don't take a slot, but still score high
 //   - words blocked as hints (plurals or compounds of the hidden word) don't take a slot
+//   - names, fragments and typos (lexicon.js HW_REAL) don't take a slot; they can still be typed
 // So K distinct words, plus any synonyms, clear the 95% bar.
 (function (root) {
   const SCORES = [99.5, 95, 88, 65, 30];
   const NOT_PLURAL = new Set(['series', 'species', 'news', 'physics', 'mathematics', 'politics', 'economics', 'athletics', 'gymnastics', 'electronics', 'graphics', 'measles', 'diabetes', 'herpes', 'goes', 'does', 'yes']);
 
-  function Engine(data, synonyms) {
+  function Engine(data, synonyms, real) {
     this.dim = data.dim;
     this.words = data.words.split('|');
     this.nouns = data.nouns;
     this.syn = synonyms || {};
+    this.real = real || null; // '1'/'0' per common word: real dictionary word?
     this.index = new Map(this.words.map((w, i) => [w, i]));
     const bin = (typeof atob === 'function')
       ? atob(data.vecs)
@@ -74,6 +76,7 @@
     const sorted = [], near = [];
     for (const i of ord) {
       const w = this.words[i], key = this.lemma[i];
+      if (this.real && this.real[i] === '0') continue; // name, fragment or typo: takes no slot
       if (formClash(target, w)) continue;          // blocked as a hint: takes no slot
       if (!seenNear.has(key)) { seenNear.add(key); near.push(i); }
       if (syn.has(w) || syn.has(this.words[key])) continue; // synonym: scores high, takes no slot

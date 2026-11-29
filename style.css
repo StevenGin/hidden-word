@@ -192,3 +192,29 @@ button.ghost { background: transparent; border-color: transparent; color: var(--
 .bigword.bad { color: #ff8a8c; }
 .bigword span { font-size: 1.4rem; color: var(--muted); font-weight: 600; }
 kbd { font: inherit; font-size: .75em; opacity: .75; border: 1px solid rgba(255,255,255,.35); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
+
+/* ---------- v12: guesses, recap, rules ---------- */
+.guessrows { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+.guessrow { display: grid; grid-template-columns: 140px 1fr 120px; gap: 10px; align-items: center; }
+.guessrow .gname { font-weight: 600; }
+.guessrow input { font-size: 1.2rem; }
+.gbadge { text-align: center; border-radius: 8px; padding: 8px 6px; font-size: .95rem; background: #1d1d25; border: 1px solid var(--line); color: var(--muted); }
+.gbadge.ok { background: rgba(62,207,142,.15); border-color: var(--green); color: var(--green); font-weight: 700; }
+.gbadge.empty { opacity: .4; }
+.tv-hint.guess .who { color: var(--muted); font-weight: 500; font-size: .7em; margin-right: .4em; }
+.tv-hint.guess.right { outline: 2px solid var(--green); background: rgba(62,207,142,.1); }
+.tv-hint.guess.right .bar span { background: var(--green); }
+.tv-hint .tag.ok { color: var(--green); }
+.recap { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: .8em; margin-top: 1.5em; }
+.recap-card { background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: .6em; padding: .8em 1em; }
+.recap-card .eyebrow { margin: 0 0 .3em; font-size: .75em; color: var(--gold); }
+.recap-card .rbig { font-size: 1.6em; font-weight: 800; }
+.recap-card .rbig span { font-size: .6em; color: var(--muted); font-weight: 600; }
+.recap-card p { margin: .3em 0 0; color: var(--muted); font-size: .9em; }
+.recap-card b { color: var(--text); }
+.podium .pod { padding: 1vh 2vw; }
+.rules .big-msg { font-size: 3em; color: var(--red); margin-bottom: .3em; }
+.rules ol { font-size: 1.35em; line-height: 1.45; padding-left: 1.2em; }
+.rules li { margin: .45em 0; }
+.rules li b { color: var(--text); }
+.rules li { color: #cfcdd9; }

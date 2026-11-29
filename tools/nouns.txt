@@ -127,9 +127,9 @@ pillow
 towel
 soap
 toothbrush
-umbrella
+popcorn
 wallet
-key
+lighthouse
 lock
 bag
 box
@@ -153,7 +153,7 @@ rocket
 satellite
 telescope
 microscope
-magnet
+cowboy
 engine
 car
 bus
@@ -296,7 +296,7 @@ battle
 sword
 gun
 bomb
-shield
+skateboard
 crown
 flag
 hat
@@ -309,7 +309,7 @@ glove
 scarf
 ring
 necklace
-watch
+astronaut
 glasses
 heart
 brain
@@ -344,7 +344,6 @@ language
 religion
 law
 election
-money
 bank
 market
 factory
@@ -357,7 +356,6 @@ password
 virus
 medicine
 vaccine
-hospital
 exam
 homework
 pencil
@@ -370,8 +368,8 @@ ladder
 hammer
 nail
 rope
-chain
-net
+skeleton
+tornado
 trap
 tent
 campfire

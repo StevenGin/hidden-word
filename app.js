@@ -4,7 +4,7 @@
  * Windows sync via BroadcastChannel + postMessage + localStorage (works from file:// and https). */
 (function () {
   'use strict';
-  const VERSION = 'v11';  // bump with the ?v= numbers in index.html on every release
+  const VERSION = 'v12';  // bump with the ?v= numbers in index.html on every release
   const IS_TV = new URLSearchParams(location.search).get('view') === 'tv';
   const KEY_STATE = 'hw-state-v1', KEY_PUB = 'hw-public-v1';
   const $app = document.getElementById('app');
@@ -22,11 +22,12 @@
   /* ============================== HOST ============================== */
   function initHost() {
     document.body.classList.add('host');
-    const engine = new HW.Engine(window.HW_DATA, window.HW_SYN);
+    const engine = new HW.Engine(window.HW_DATA, window.HW_SYN, window.HW_REAL);
+    if (window.HW_NOUNS) engine.nouns = window.HW_NOUNS;
     let S = load();
     let history = [];
     let tvWin = null;
-    let ui = { peek: false, envelopeOpen: false, msg: '', msgKind: '', checked: {}, checkMsg: '' };
+    let ui = { peek: false, envelopeOpen: false, msg: '', msgKind: '', focusGuess: 0, showScores: false };
 
     function load() { try { return JSON.parse(localStorage.getItem(KEY_STATE)); } catch (e) { return null; } }
     function save() { try { localStorage.setItem(KEY_STATE, JSON.stringify(S)); } catch (e) { } }
@@ -55,13 +56,15 @@
       if (!S || S.phase === 'setup' || !S.players) return { phase: 'setup', sent: now() };
       const revealed = S.phase === 'turnEnd' || S.phase === 'gameOver';
       return {
-        phase: S.phase, players: S.players.map(p => ({ name: p.name, score: p.score })),
+        phase: S.phase, players: S.players.map(p => ({ name: p.name, score: p.score, cpu: !!p.cpu })),
         order: S.order, pos: S.pos, round: S.round, rounds: S.settings.rounds, stage: S.stage,
         hints: S.hints, attemptCount: (S.attempts || []).filter(a => a.stage === S.stage).length,
         attempts: (S.settings.showAttempts !== false) ? (S.attempts || []).filter(a => !S.hints.some(h => h.word === a.word)) : null,
         endReason: S.endReason, endsAt: S.endsAt, pausedLeft: S.pausedLeft,
         lastResult: S.lastResult, mult: mult(), settings: S.settings,
         word: revealed ? S.word : null, nearest: revealed ? S.nearest : null, sent: now(),
+        guesses: S.phase === 'judge' ? guessers().map(i => ({ name: S.players[i].name, ...(S.guesses[i] || {}) })).filter(g => g.word !== undefined) : null,
+        recap: S.phase === 'gameOver' ? S.recap : null, practice: !!S.practice, rulesOnTV: !!S.rulesOnTV,
       };
     }
     function publish() {
@@ -82,22 +85,60 @@
     /* ---------- game actions ---------- */
     function startGame(names, settings) {
       engine.setHitRank(settings.hitRank);
-      const pool = shuffle(engine.nouns.slice());
+      // Custom words are guaranteed a place, spread across envelopes; the rest are random
+      const custom = shuffle((settings.customWords || []).filter(w => engine.has(w))).slice(0, names.length * 5);
+      const pool = shuffle(engine.nouns.filter(w => !custom.includes(w)));
+      const envs = names.map(() => []);
+      custom.forEach((w, i) => envs[i % names.length].push(w));
+      envs.forEach(e => { while (e.length < 5) e.push(pool.pop()); shuffle(e); });
       commit(() => {
         S = {
-          settings, players: names.map(n => ({ name: n, score: 0, envelope: pool.splice(0, 5), used: [] })),
+          settings, players: names.map((n, i) => ({ name: n, score: 0, envelope: envs[i], used: [] })),
           order: shuffle(names.map((_, i) => i)), pos: 0, round: 1, stage: 1, phase: 'pick',
           word: null, hints: [], attempts: [], endReason: null, endsAt: null, pausedLeft: null,
-          lastResult: null, nearest: null,
+          lastResult: null, nearest: null, guesses: {}, stageLog: [], log: [], rulesOnTV: true,
         };
       });
       // commit() pushed the pre-game state; keep undo from wiping a fresh game into nothing
       ui = { ...ui, peek: false, envelopeOpen: false, msg: '' };
     }
 
+    // Practice: the computer is the setter for one turn; everyone else guesses. Teaches the game.
+    function startPractice(names, settings) {
+      engine.setHitRank(settings.hitRank);
+      const word = shuffle(engine.nouns.slice())[0];
+      engine.profile(word);
+      commit(() => {
+        const players = names.map(n => ({ name: n, score: 0, envelope: [], used: [] }));
+        players.push({ name: 'Computer', score: 0, envelope: [word], used: [word], cpu: true });
+        S = {
+          settings: { ...settings, rounds: 1, autoGuess: true }, practice: true, players,
+          order: [players.length - 1], pos: 0, round: 1, stage: 1, phase: 'ready',
+          word, hints: [], attempts: [], endReason: null, endsAt: null, pausedLeft: null,
+          lastResult: null, nearest: null, guesses: {}, stageLog: [], log: [], rulesOnTV: true,
+        };
+      });
+      ui = { ...ui, peek: false, envelopeOpen: false, msg: '' };
+    }
+
+    // The computer's hint: a 95%+ word that isn't a synonym. Stage 1 picks the least obvious
+    // passing word, stage 2 a middle one, stage 3 the most obvious.
+    function cpuHint() {
+      commit(s => {
+        const used = new Set(s.hints.map(h => h.word));
+        const cands = engine.nearest(s.word, 300, x => used.has(x) || engine.isSynonym(s.word, x))
+          .map(x => ({ word: x, score: engine.score(s.word, x) })).filter(c => c.score >= s.settings.threshold)
+          .sort((a, b) => a.score - b.score);
+        let h = cands.length ? cands[[0, cands.length >> 1, cands.length - 1][s.stage - 1]] : null;
+        if (!h) { const w = engine.nearest(s.word, 1, x => used.has(x))[0]; h = { word: w, score: engine.score(s.word, w) }; }
+        s.rulesOnTV = false;
+        revealHint(s, { word: h.word, score: h.score, stage: s.stage }, 'hit');
+      });
+    }
+
     function chooseWord(w) {
       commit(s => {
-        s.word = w; setter().used.push(w); s.phase = 'ready'; s.stage = 1; s.hints = []; s.attempts = [];
+        s.word = w; setter().used.push(w); s.phase = 'ready'; s.stage = 1; s.hints = []; s.attempts = []; s.stageLog = []; s.guesses = {};
         s.lastResult = null;
       });
       engine.profile(w);
@@ -105,7 +146,7 @@
     }
 
     function startHints() {
-      commit(s => { s.phase = 'hints'; s.endsAt = now() + s.settings.hintSeconds * 1000; s.pausedLeft = null; s.endReason = null; });
+      commit(s => { s.rulesOnTV = false; s.phase = 'hints'; s.endsAt = now() + s.settings.hintSeconds * 1000; s.pausedLeft = null; s.endReason = null; });
       setTimeout(() => { const i = document.getElementById('hint'); if (i) i.focus(); }, 0);
     }
 
@@ -145,31 +186,87 @@
       revealHint(s, { word: w, score: engine.score(s.word, w), stage: s.stage, auto: true }, reason);
     }
 
-    function startGuess() { commit(s => { s.autoGuessAt = null; s.phase = 'guess'; s.endsAt = now() + s.settings.guessSeconds * 1000; s.pausedLeft = null; }); ui.checked = {}; ui.checkMsg = ''; }
-    function toJudge() { commit(s => { s.phase = 'judge'; s.endsAt = null; s.pausedLeft = null; }); }
+    function startGuess() { commit(s => { s.autoGuessAt = null; s.phase = 'guess'; s.endsAt = now() + s.settings.guessSeconds * 1000; s.pausedLeft = null; }); }
+    function toJudge() { commit(s => { s.phase = 'judge'; s.endsAt = null; s.pausedLeft = null; s.guesses = {}; }); ui.focusGuess = 0; }
+
+    const guessers = () => S.order.length && S.practice
+      ? S.players.map((p, i) => i).filter(i => !S.players[i].cpu)
+      : S.players.map((p, i) => i).filter(i => i !== S.order[S.pos]);
+
+    // Same word, or its plural/singular, counts as correct
+    function isCorrect(g) {
+      const t = S.word;
+      return g === t || [t + 's', t + 'es', t.replace(/y$/, 'ies')].includes(g) || [g + 's', g + 'es', g.replace(/y$/, 'ies')].includes(t);
+    }
+    function setGuess(i, raw) {
+      const w = HW.normalize(raw);
+      commit(s => {
+        s.guesses = s.guesses || {};
+        s.guesses[i] = w ? { word: w, score: w === s.word ? 100 : engine.score(s.word, w), correct: isCorrect(w) } : { word: '', score: null, correct: false };
+      });
+    }
+    function toggleGuess(i) {
+      commit(s => { const g = s.guesses[i] || { word: '', score: null, correct: false }; g.correct = !g.correct; s.guesses[i] = g; });
+    }
 
     function judge() {
-      const winners = Object.keys(ui.checked).filter(k => ui.checked[k]).map(Number);
+      const winners = Object.keys(S.guesses || {}).filter(k => S.guesses[k].correct).map(Number);
       commit(s => {
         const m = mult(), st = s.stage;
+        s.stageLog.push({ stage: st, hint: s.hints[s.hints.length - 1], tries: s.attempts.filter(a => a.stage === st).length,
+          guesses: guessers().map(i => ({ name: s.players[i].name, ...(s.guesses[i] || { word: '', score: null, correct: false }) })) });
+        s.guesses = {};
         if (winners.length) {
-          const pts = s.settings.guessPoints[st - 1] * m;
+          const pts = s.practice ? 0 : s.settings.guessPoints[st - 1] * m;
           winners.forEach(i => s.players[i].score += pts);
           s.lastResult = { type: 'guessed', names: winners.map(i => s.players[i].name), pts, stage: st };
           finishTurn(s);
         } else {
           const pts = s.settings.setterPoints[st - 1] * m;
           setter().score += pts;
-          s.lastResult = { type: 'survived', name: setter().name, pts, stage: st };
+          s.lastResult = { type: 'survived', name: setter().name, pts: s.practice ? 0 : pts, stage: st };
+          if (s.practice) setter().score -= pts;
           if (st < 3) { s.stage = st + 1; s.phase = 'ready'; }
           else finishTurn(s);
         }
       });
-      ui.checked = {};
     }
 
     function finishTurn(s) {
       s.phase = 'turnEnd'; s.nearest = engine.nearest(s.word, 8); s.endsAt = null;
+      s.log.push({ round: s.round, setter: setter().name, word: s.word, hints: s.hints, attempts: s.attempts, stages: s.stageLog, result: s.lastResult });
+    }
+
+    // End-of-game highlights, from the turn log
+    function computeRecap(s) {
+      const r = {};
+      const survived = [], correctBy = {}, survivedBy = {};
+      for (const t of s.log) for (const st of t.stages) {
+        const anyRight = st.guesses.some(g => g.correct);
+        st.guesses.forEach(g => { if (g.correct) correctBy[g.name] = (correctBy[g.name] || 0) + 1; });
+        if (!anyRight) {
+          survivedBy[t.setter] = (survivedBy[t.setter] || 0) + 1;
+          if (st.hint && !st.hint.auto) survived.push({ hint: st.hint.word, score: st.hint.score, setter: t.setter, word: t.word, stage: st.stage });
+        }
+      }
+      if (survived.length) r.sneakiest = survived.sort((a, b) => a.score - b.score)[0];
+      const hits = t => new Set(t.hints.map(h => h.word));
+      const misses = s.log.flatMap(t => t.attempts.filter(a => !hits(t).has(a.word)).map(a => ({ ...a, setter: t.setter, hidden: t.word })));
+      if (misses.length) r.closestMiss = misses.sort((a, b) => b.score - a.score)[0];
+      const top = obj => { const m = Math.max(0, ...Object.values(obj)); return m ? { names: Object.keys(obj).filter(k => obj[k] === m), n: m } : null; };
+      r.sharpest = top(correctBy); r.toughest = top(survivedBy);
+      const tries = s.log.flatMap(t => t.stages.filter(st => st.hint && !st.hint.auto).map(st => ({ setter: t.setter, tries: st.tries, hint: st.hint.word, word: t.word })));
+      if (tries.length) r.fastest = tries.sort((a, b) => a.tries - b.tries)[0];
+      return r;
+    }
+
+    function downloadLog() {
+      const data = { game: 'Hidden Word', version: VERSION, date: new Date().toISOString(), settings: S.settings,
+        final: S.players.filter(p => !p.cpu).map(p => ({ name: p.name, score: p.score })), turns: S.log };
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      a.download = `hidden-word-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
     }
 
     function nextTurn() {
@@ -177,8 +274,9 @@
         s.pos++;
         if (s.pos >= s.order.length) { s.pos = 0; s.round++; }
         s.word = null; s.hints = []; s.attempts = []; s.stage = 1; s.lastResult = null; s.nearest = null; s.endReason = null;
+        s.stageLog = []; s.guesses = {};
         s.phase = s.round > s.settings.rounds ? 'gameOver' : 'pick';
-        if (s.phase === 'gameOver') s.round = s.settings.rounds;
+        if (s.phase === 'gameOver') { s.round = s.settings.rounds; s.recap = s.practice ? null : computeRecap(s); }
       });
       ui.envelopeOpen = false; ui.peek = false;
     }
@@ -218,10 +316,11 @@
       const inTurn = ['ready', 'hints', 'hintsDone', 'guess', 'judge'].includes(S.phase);
       $app.innerHTML = `
         <header class="topbar">
-          <div class="status">Round ${S.round}/${S.settings.rounds}${mult() > 1 ? ' <span class="x2">×2</span>' : ''}${inTurn ? ` · Stage ${S.stage}/3` : ''} · Setter <b class="accent">${esc(sp.name)}</b></div>
+          <div class="status">${S.practice ? 'Practice' : `Round ${S.round}/${S.settings.rounds}`}${mult() > 1 ? ' <span class="x2">×2</span>' : ''}${inTurn ? ` · Stage ${S.stage}/3` : ''} · Setter <b class="accent">${esc(sp.name)}</b></div>
           <div class="tools">
             ${timed ? `<span id="timer" class="timer ${S.pausedLeft != null ? 'paused' : ''}">${fmt(timeLeft())}</span>
               <button data-act="pause" title="Pause / resume">${S.pausedLeft != null ? '▶' : '❚❚'}</button><button data-act="add30">+30s</button><span class="sep"></span>` : ''}
+            <button data-act="rules" class="${S.rulesOnTV ? 'on' : ''}" title="Show the rules on the TV">Rules on TV</button>
             <button data-act="scores" class="${ui.showScores ? 'on' : ''}">Scores</button>
             <button data-act="tv">TV window</button>
             <button data-act="undo" ${history.length ? '' : 'disabled'}>Undo</button>
@@ -230,6 +329,7 @@
         </header>
         ${ui.showScores ? `<div class="drawer"><ol class="scorelist">${S.order.map(i => {
           const p = S.players[i];
+          if (p.cpu) return '';
           return `<li class="${i === S.order[S.pos] ? 'is-setter' : ''}"><span>${esc(p.name)}</span>
             <span class="adj"><button data-act="adj" data-i="${i}" data-d="-1">−</button><b>${p.score}</b><button data-act="adj" data-i="${i}" data-d="1">+</button></span></li>`;
         }).join('')}</ol><p class="small">In setter order. Use ± to fix mistakes.</p></div>` : ''}
@@ -238,6 +338,7 @@
     }
 
     function wordBox() {
+      if (S.practice && S.phase !== 'turnEnd') return '';
       return `<div class="wordbox"><span class="lbl">Your word</span>
         <span class="hidden-word ${ui.peek ? '' : 'blur'}">${esc(S.word)}</span>
         <button data-act="peek" class="ghost">${ui.peek ? 'Hide' : 'Show'}</button></div>`;
@@ -270,6 +371,11 @@
         }
         case 'ready': {
           const lr = S.lastResult;
+          if (S.practice) return `${lr && lr.type === 'survived' ? `<div class="banner good">Nobody got it yet: on to stage ${S.stage}</div>` : ''}
+            <p class="eyebrow-host">Practice round</p>
+            <h2>The computer picked a secret word. Stage ${S.stage} of 3</h2>
+            <p class="lead">It will show one 95%+ hint. Everyone writes a guess on paper; then type the guesses in here. ${S.stage === 1 ? 'The rules are on the TV.' : 'Each stage adds a closer hint.'}</p>
+            <button class="big primary" data-act="cpuHint" data-primary>Show the computer's hint ${enterKey}</button>`;
           return `${lr && lr.type === 'survived' ? `<div class="banner good">Nobody got it: ${esc(lr.name)} +${lr.pts}</div>` : ''}
             ${wordBox()}
             <h2>Stage ${S.stage} of 3</h2>
@@ -299,17 +405,24 @@
             ${triesView()}`;
         }
         case 'guess':
-          return `<h2>Guessing: everyone else writes on paper</h2>
+          return `<h2>Guessing: ${S.practice ? 'everyone' : 'everyone else'} writes on paper</h2>
             <button class="big" data-act="judgeNow" data-primary>Everyone's done ${enterKey}</button>
             ${triesView()}`;
         case 'judge': {
-          const guessers = S.order.filter(i => i !== S.order[S.pos]);
-          return `${wordBox()}<h2>Reveal the papers. Who wrote the hidden word?</h2>
-            <div class="checks">${guessers.map(i => `<label class="check"><input type="checkbox" data-chk="${i}" ${ui.checked[i] ? 'checked' : ''}> ${esc(S.players[i].name)}</label>`).join('')}</div>
-            <form id="checkForm" class="hintform" autocomplete="off"><input id="checkIn" placeholder="Not sure? Type a guess to check it" autocapitalize="off" spellcheck="false"><button>Check</button></form>
-            <div class="msg">${ui.checkMsg}</div>
-            <p class="small">Correct guess this stage: +${S.settings.guessPoints[S.stage - 1] * mult()} each. If nobody gets it, ${esc(sp.name)} gets +${S.settings.setterPoints[S.stage - 1] * mult()}${S.stage < 3 ? ' and you go to stage ' + (S.stage + 1) : ''}.</p>
-            <button class="big primary" data-act="judge" data-primary>Confirm ${enterKey}</button>`;
+          const G = S.guesses || {}, list = guessers();
+          return `${wordBox()}<h2>Reveal the papers</h2>
+            <p class="lead">Type what each person wrote, then Enter. Right answers (including plurals) are marked automatically. Click a mark to change it.</p>
+            <div class="guessrows">${list.map((i, k) => {
+              const g = G[i];
+              const badge = !g ? '<span class="gbadge empty">…</span>'
+                : `<button type="button" class="gbadge ${g.correct ? 'ok' : ''}" data-act="toggleGuess" data-i="${i}">${g.correct ? '✓ correct' : !g.word ? 'no guess' : g.score != null ? g.score.toFixed(1) + '%' : 'not in list'}</button>`;
+              return `<form class="guessrow" data-guess="${i}" data-k="${k}" autocomplete="off">
+                <span class="gname">${esc(S.players[i].name)}</span>
+                <input data-ginput="${k}" value="${g ? esc(g.word) : ''}" placeholder="their guess (blank = none)" autocapitalize="off" spellcheck="false">
+                ${badge}</form>`;
+            }).join('')}</div>
+            <p class="small">${S.practice ? 'Practice: no points.' : `Right this stage: +${S.settings.guessPoints[S.stage - 1] * mult()} each. If nobody's right, ${esc(sp.name)} gets +${S.settings.setterPoints[S.stage - 1] * mult()}${S.stage < 3 ? ' and you go to stage ' + (S.stage + 1) : ''}.`}</p>
+            <button class="big primary" data-act="judge" id="confirmBtn">Confirm</button>`;
         }
         case 'turnEnd': {
           const lr = S.lastResult;
@@ -317,12 +430,15 @@
           const next = S.pos + 1 < S.order.length ? S.players[S.order[S.pos + 1]].name : S.players[S.order[0]].name;
           return `<h2>The word was <span class="accent">${esc(S.word)}</span></h2>
             <p>${lr.type === 'guessed' ? `${lr.names.map(esc).join(', ')} got it in stage ${lr.stage} (+${lr.pts} each).` : `${esc(lr.name)} survived all 3 stages!`}</p>
-            <button class="big primary" data-act="next" data-primary>${isLast ? 'Show final results' : `Next turn: ${esc(next)}${S.pos + 1 >= S.order.length ? ` (round ${S.round + 1})` : ''}`} ${enterKey}</button>`;
+            <button class="big primary" data-act="next" data-primary>${S.practice ? 'Finish practice' : isLast ? 'Show final results' : `Next turn: ${esc(next)}${S.pos + 1 >= S.order.length ? ` (round ${S.round + 1})` : ''}`} ${enterKey}</button>`;
         }
         case 'gameOver': {
+          if (S.practice) return `<h2>Practice over</h2><p class="lead">Ready for the real thing? Each player will get an envelope of 5 words and take turns as the setter.</p>
+            <button class="big primary" data-act="toSetup" data-primary>Set up the real game ${enterKey}</button>`;
           const ranked = S.players.slice().sort((a, b) => b.score - a.score);
           return `<h2>Game over!</h2><ol class="final">${ranked.map(p => `<li>${esc(p.name)} <b>${p.score}</b></li>`).join('')}</ol>
-            <button class="big primary" data-act="rematch">Rematch (same players)</button> <button data-act="reset">New game</button>`;
+            <p class="lead">The TV is showing the highlights. Download the game log to keep a record (or to send it over for tuning the scoring).</p>
+            <button class="big primary" data-act="rematch">Rematch (same players)</button> <button data-act="downloadLog">Download game log</button> <button data-act="reset">New game</button>`;
         }
       }
       return '';
@@ -339,6 +455,9 @@
           <form id="setupForm">
             <h3>Players (2–10, one per line)</h3>
             <textarea id="names" rows="7" placeholder="Alex&#10;Sam&#10;Jordan">${esc((saved.names || []).join('\n'))}</textarea>
+            <h3>Your own envelope words <span class="small">(optional)</span></h3>
+            <p class="small">Inside jokes, the birthday person's name, anything. Each one is guaranteed to land in someone's envelope. One word each, separated by commas or new lines.</p>
+            <textarea id="customWords" rows="2" placeholder="tacos, karaoke, gandalf">${esc((saved.custom || []).join(', '))}</textarea>
             <h3>Settings</h3>
             <div class="grid">
               <label>Rounds <input type="number" id="rounds" min="1" max="4" value="${st.rounds}"></label>
@@ -355,6 +474,8 @@
             </div>
             <div class="msg bad" id="setupMsg"></div>
             <button class="big primary">Start game</button>
+            <button type="button" class="big" id="practiceBtn">Practice round first</button>
+            <p class="small">The practice round has the computer set one word so everyone learns how it works. No points.</p>
           </form>
           <details class="howto"><summary>How to play</summary>${HOWTO}</details>
           <details class="howto"><summary>Try the scorer</summary>
@@ -363,11 +484,12 @@
           </details>
         </main>`;
       bind();
-      document.getElementById('setupForm').onsubmit = e => {
-        e.preventDefault();
+      // Read and check the setup form; returns null (with a message shown) if something's wrong
+      const readSetup = practice => {
         const names = document.getElementById('names').value.split('\n').map(s => s.trim()).filter(Boolean);
         const m = document.getElementById('setupMsg');
-        if (names.length < 2 || names.length > 10) { m.textContent = 'Enter 2 to 10 players.'; return; }
+        if (practice ? names.length < 1 : names.length < 2) { m.textContent = practice ? 'Enter at least one player.' : 'Enter 2 to 10 players.'; return; }
+        if (names.length > 10) { m.textContent = 'Enter 2 to 10 players.'; return; }
         if (new Set(names.map(n => n.toLowerCase())).size !== names.length) { m.textContent = 'Player names must be unique.'; return; }
         const num = id => Number(document.getElementById(id).value);
         const pts = id => { const a = document.getElementById(id).value.split(/[\/,\s]+/).map(Number).filter(n => !isNaN(n)); return a.length === 3 ? a : null; };
@@ -378,8 +500,20 @@
           doubleRound2: document.getElementById('doubleRound2').checked,
         };
         if (!settings.guessPoints || !settings.setterPoints) { m.textContent = 'Points need three numbers, like 1/2/3.'; return; }
-        localStorage.setItem('hw-setup', JSON.stringify({ v: 5, names, settings }));
-        startGame(names, settings);
+        const custom = [...new Set(document.getElementById('customWords').value.split(/[\s,]+/).map(HW.normalize).filter(Boolean))];
+        const unknown = custom.filter(w => !engine.has(w));
+        if (unknown.length) { m.textContent = `Not in the word list (try a more common spelling or another word): ${unknown.join(', ')}`; return; }
+        if (custom.length > names.length * 5) { m.textContent = `Too many custom words: ${names.length} players have room for ${names.length * 5}.`; return; }
+        settings.customWords = custom;
+        localStorage.setItem('hw-setup', JSON.stringify({ v: 5, names, settings, custom }));
+        return { names, settings };
+      };
+      document.getElementById('setupForm').onsubmit = e => {
+        e.preventDefault();
+        const r = readSetup(false); if (r) startGame(r.names, r.settings);
+      };
+      document.getElementById('practiceBtn').onclick = () => {
+        const r = readSetup(true); if (r) startPractice(r.names, r.settings);
       };
       document.getElementById('tryForm').onsubmit = e => {
         e.preventDefault();
@@ -414,27 +548,32 @@
           case 'startGuess': return startGuess();
           case 'judgeNow': return toJudge();
           case 'judge': return judge();
+          case 'toggleGuess': return toggleGuess(Number(d.i));
+          case 'cpuHint': return cpuHint();
+          case 'rules': return commit(s => { s.rulesOnTV = !s.rulesOnTV; });
+          case 'downloadLog': return downloadLog();
+          case 'toSetup': return commit(() => { S = { phase: 'setup' }; });
           case 'next': return nextTurn();
           case 'pause': return togglePause();
           case 'add30': return addTime(30);
         }
       });
-      $app.querySelectorAll('[data-chk]').forEach(c => c.onchange = () => { ui.checked[c.dataset.chk] = c.checked; });
       const hf = document.getElementById('hintForm');
       if (hf) {
         hf.onsubmit = e => { e.preventDefault(); submitHint(document.getElementById('hint').value); const i = document.getElementById('hint'); if (i) i.focus(); };
         document.getElementById('hint').focus();
       }
-      const cf = document.getElementById('checkForm');
-      if (cf) cf.onsubmit = e => {
+      // Guess rows: Enter saves the guess and moves to the next person; after the last, focus Confirm
+      const rows = $app.querySelectorAll('form[data-guess]');
+      rows.forEach(f => f.onsubmit = e => {
         e.preventDefault();
-        const g = HW.normalize(document.getElementById('checkIn').value);
-        if (!g) return;
-        if (HW.formClash(S.word, g) && (g === S.word || g.length - S.word.length <= 3)) ui.checkMsg = `<span class="good">“${esc(g)}” counts as correct (same word or plural).</span>`;
-        else if (engine.has(g)) ui.checkMsg = `“${esc(g)}” is not the word (${engine.score(S.word, g)}% similar).`;
-        else ui.checkMsg = `“${esc(g)}” is not the word.`;
-        render();
-      };
+        ui.focusGuess = Number(f.dataset.k) + 1;
+        setGuess(Number(f.dataset.guess), f.querySelector('input').value);
+      });
+      if (rows.length) {
+        const next = $app.querySelector(`[data-ginput="${ui.focusGuess || 0}"]`);
+        if (next) next.focus(); else { const c = document.getElementById('confirmBtn'); if (c) c.focus(); }
+      }
     }
 
     document.addEventListener('keydown', e => {
@@ -510,15 +649,15 @@
       const setterIdx = P.order[P.pos];
       const sp = P.players[setterIdx];
       const showTimer = P.phase === 'hints' || P.phase === 'guess';
-      const ranked = P.order.slice().sort((a, b) => P.players[b].score - P.players[a].score);
+      const ranked = P.players.map((_, i) => i).filter(i => !P.players[i].cpu).sort((a, b) => P.players[b].score - P.players[a].score);
       $app.innerHTML = `${overlay}
         <header class="tv-top">
-          <div class="tv-round"><span class="ver">${VERSION}</span> ROUND ${P.round}${P.mult > 1 ? ' <span class="x2">×2</span>' : ''}${['ready', 'hints', 'hintsDone', 'guess', 'judge'].includes(P.phase) ? ` · STAGE ${P.stage}` : ''}</div>
+          <div class="tv-round"><span class="ver">${VERSION}</span> ${P.practice ? '<span class="x2">PRACTICE</span>' : `ROUND ${P.round}`}${P.mult > 1 ? ' <span class="x2">×2</span>' : ''}${['ready', 'hints', 'hintsDone', 'guess', 'judge'].includes(P.phase) ? ` · STAGE ${P.stage}` : ''}</div>
           <div class="tv-setter">${P.phase === 'gameOver' ? 'FINAL RESULTS' : `SETTER: <b>${esc(sp.name)}</b>`}</div>
           <div class="tv-timer-wrap">${showTimer ? `<span id="tvtimer" class="tvtimer">${fmt(left())}</span>${P.pausedLeft != null ? '<span class="paused-tag">PAUSED</span>' : ''}` : ''}</div>
         </header>
         <main class="tv-main">
-          <section class="tv-stage">${stageView(sp)}</section>
+          <section class="tv-stage">${P.rulesOnTV && P.phase !== 'gameOver' ? rulesView() : stageView(sp)}</section>
           <aside class="tv-scores"><h2>SCORES</h2>
             <ol>${ranked.map(i => `<li class="${i === setterIdx && P.phase !== 'gameOver' ? 'is-setter' : ''}"><span>${esc(P.players[i].name)}</span><b>${P.players[i].score}</b></li>`).join('')}</ol>
           </aside>
@@ -555,36 +694,77 @@
         <div class="trycount">TRY <b>${Math.min(n + 1, max)}</b> / ${max}</div><div class="dots">${dots}</div></div>`;
     }
 
+    // Guesses typed in at the reveal, with their scores
+    function guessesView() {
+      if (!P.guesses || !P.guesses.length) return '';
+      return `<div class="tv-hintgroup"><div class="grouplabel">GUESSES</div>${P.guesses.map(g => `
+        <div class="tv-hint guess ${g.correct ? 'right' : ''}">
+          <span class="hw"><span class="who">${esc(g.name)}</span> ${g.word ? esc(g.word) : '<i>no guess</i>'}</span>
+          <span class="bar"><span style="width:${g.correct ? 100 : g.score || 0}%"></span></span>
+          <span class="pct">${g.correct ? '✓' : g.score != null ? g.score.toFixed(1) + '%' : '–'}</span>
+          <span class="tag ${g.correct ? 'ok' : ''}">${g.correct ? 'CORRECT' : ''}</span></div>`).join('')}</div>`;
+    }
+
+    function recapView() {
+      const r = P.recap;
+      if (!r) return '';
+      const card = (title, big, small) => `<div class="recap-card"><p class="eyebrow">${title}</p><div class="rbig">${big}</div><p>${small}</p></div>`;
+      const names = x => x.names.map(esc).join(' & ');
+      const cards = [
+        r.sneakiest && card('SNEAKIEST HINT', `${esc(r.sneakiest.hint)} <span>${r.sneakiest.score.toFixed(1)}%</span>`, `${esc(r.sneakiest.setter)} hid <b>${esc(r.sneakiest.word)}</b> and nobody got it`),
+        r.closestMiss && card('SO CLOSE', `${esc(r.closestMiss.word)} <span>${r.closestMiss.score.toFixed(1)}%</span>`, `${esc(r.closestMiss.setter)}'s near miss for <b>${esc(r.closestMiss.hidden)}</b>`),
+        r.sharpest && card('SHARPEST GUESSER', names(r.sharpest), `${r.sharpest.n} correct ${r.sharpest.n === 1 ? 'guess' : 'guesses'}`),
+        r.toughest && card('TOUGHEST SETTER', names(r.toughest), `survived ${r.toughest.n} ${r.toughest.n === 1 ? 'stage' : 'stages'}`),
+        r.fastest && card('FASTEST HINT', `${esc(r.fastest.hint)}`, `${esc(r.fastest.setter)} hit 95% in ${r.fastest.tries} ${r.fastest.tries === 1 ? 'try' : 'tries'} for <b>${esc(r.fastest.word)}</b>`),
+      ].filter(Boolean);
+      return cards.length ? `<div class="recap">${cards.join('')}</div>` : '';
+    }
+
+    function rulesView() {
+      const st = P.settings || {};
+      const gp = (st.guessPoints || [1, 1, 1]), sp = (st.setterPoints || [1, 2, 3]);
+      const pts = gp.every(x => x === gp[0]) ? `+${gp[0]}` : gp.map(x => '+' + x).join(' / ');
+      return `<div class="rules"><p class="eyebrow">HOW TO PLAY</p><div class="big-msg">Hidden Word</div><ol>
+        <li><b>Each round, everyone takes a turn as the setter</b> and secretly picks a word from their envelope.</li>
+        <li><b>The setter types hints</b> until one scores <b>${st.threshold || 95}%+</b> similarity to their word, as judged by AI. That hint goes up here, and so does every miss with its score.</li>
+        <li><b>${st.maxAttempts || 20} misses?</b> The game reveals the closest word instead, which usually gives it away.</li>
+        <li><b>Everyone else secretly writes one guess</b> on paper, then all papers are revealed together.</li>
+        <li><b>Right guess:</b> ${pts} and the turn ends. <b>Nobody right:</b> the setter scores ${sp.map(x => '+' + x).join(', then ')} and must find another 95% hint.</li>
+        ${P.rounds > 1 && st.doubleRound2 !== false ? '<li><b>Round 2 doubles</b> every score.</li>' : ''}
+      </ol></div>`;
+    }
+
     function stageView(sp) {
       const lr = P.lastResult;
       switch (P.phase) {
         case 'pick': return `<div class="tv-center"><div class="big-msg">${esc(sp.name)}</div><p>is choosing a hidden word…</p></div>`;
-        case 'ready': return `${lr && lr.type === 'survived' ? `<div class="tv-banner good">Nobody got it! ${esc(lr.name)} survives stage ${lr.stage} · +${lr.pts}</div>` : ''}
-          <div class="tv-center small-top"><p class="eyebrow">STAGE ${P.stage} OF 3</p><div class="big-msg">Get ready for hints</div></div>${P.hints.length ? hintsView() : ''}`;
+        case 'ready': return `${lr && lr.type === 'survived' ? `<div class="tv-banner good">Nobody got it! ${P.practice ? 'Here comes a closer hint' : `${esc(lr.name)} survives stage ${lr.stage} · +${lr.pts}`}</div>` : ''}
+          <div class="tv-center small-top"><p class="eyebrow">STAGE ${P.stage} OF 3</p><div class="big-msg">${P.practice ? "Get ready for the computer's hint" : 'Get ready for hints'}</div></div>${P.hints.length ? hintsView() : ''}`;
         case 'hints': {
           return `${attemptsView()}${hintsView()}`;
         }
         case 'hintsDone': {
           const h = P.hints[P.hints.length - 1];
           const n = P.attemptCount;
-          const why = P.endReason === 'hit' ? `New hint, found in ${n} ${n === 1 ? 'try' : 'tries'}` :
+          const why = P.practice ? "The computer's hint" : P.endReason === 'hit' ? `New hint, found in ${n} ${n === 1 ? 'try' : 'tries'}` :
             { attempts: 'Out of tries! The game reveals the closest word', time: 'Out of time! The game reveals the closest word', giveUp: 'The setter gave up! The game reveals the closest word' }[P.endReason];
           return `<div class="tv-banner ${P.endReason === 'hit' ? 'gold' : 'bad'}">${why}</div>
             <div class="newhint">${esc(h.word)}</div>${hintsView()}`;
         }
-        case 'guess': return `<div class="tv-guess"><div class="big-msg pulse">WRITE YOUR GUESS</div><p>Everyone except ${esc(sp.name)} · on paper · in secret</p></div>${hintsView()}`;
-        case 'judge': return `<div class="tv-guess"><div class="big-msg">PENS DOWN</div><p>Reveal your papers!</p></div>${hintsView()}`;
+        case 'guess': return `<div class="tv-guess"><div class="big-msg pulse">WRITE YOUR GUESS</div><p>${P.practice ? 'Everyone' : `Everyone except ${esc(sp.name)}`} · on paper · in secret</p></div>${hintsView()}`;
+        case 'judge': return `<div class="tv-guess"><div class="big-msg">PENS DOWN</div><p>Reveal your papers!</p></div>${guessesView()}${hintsView()}`;
         case 'turnEnd': return `<div class="tv-reveal">
             <p class="eyebrow">THE HIDDEN WORD WAS</p>
             <div class="reveal-word">${esc(P.word)}</div>
             <div class="tv-banner ${lr.type === 'guessed' ? 'good' : 'gold'}">${lr.type === 'guessed'
               ? `${lr.names.map(esc).join(', ')} got it in stage ${lr.stage} · +${lr.pts}${lr.names.length > 1 ? ' each' : ''}`
-              : `${esc(lr.name)} survived all 3 stages · +${lr.pts}`}</div>
+              : P.practice ? 'Nobody got it: the computer wins this one' : `${esc(lr.name)} survived all 3 stages · +${lr.pts}`}</div>
             ${P.nearest ? `<p class="nearest">Closest words: ${P.nearest.map(esc).join(' · ')}</p>` : ''}
           </div>${hintsView()}`;
         case 'gameOver': {
-          const ranked = P.players.slice().sort((a, b) => b.score - a.score);
-          return `<div class="podium">${ranked.map((p, i) => `<div class="pod p${Math.min(i + 1, 4)}"><span class="place">${i + 1}</span><span class="pn">${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
+          if (P.practice) return `<div class="tv-center"><p class="eyebrow">PRACTICE OVER</p><div class="big-msg">Ready for the real game?</div><p>Everyone gets an envelope of 5 words and takes turns as the setter.</p></div>`;
+          const ranked = P.players.filter(p => !p.cpu).sort((a, b) => b.score - a.score);
+          return `<div class="podium">${ranked.map((p, i) => `<div class="pod p${Math.min(i + 1, 4)}"><span class="place">${i + 1}</span><span class="pn">${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>${recapView()}`;
         }
       }
       return '';
@@ -625,7 +805,7 @@
       <li><b>Hint (each stage):</b> the setter types one-word hints on the laptop until one scores <b>95%+</b> similarity to the hidden word.
         Every miss is shown on the TV with its score too, so the trick is hitting 95% fast with a hint that's hard for people to crack.
         After <b>20</b> misses (or when time runs out) the game reveals the closest word to the hidden word instead, which usually gives it away.</li>
-      <li><b>Guess:</b> everyone else secretly writes one guess on paper before the timer ends, then all papers are revealed together.</li>
+      <li><b>Guess:</b> everyone else secretly writes one guess on paper before the timer ends. Then the setter types each paper's guess into the laptop; right answers are marked automatically and every guess shows on the TV with its score.</li>
       <li>If anyone is right, they score 1 point and the turn ends. If nobody is right, the setter scores (1 / 2 / 3) and play moves to the next stage, where the setter must find another 95% hint.
         Surviving all three stages is worth 6 in total.</li>
       <li>Round 2 scores double. Highest score wins.</li>

@@ -9,41 +9,54 @@ Everything runs in the browser and works offline. The similarity scoring uses bu
 1. Open `index.html` in Chrome or Edge. You can use the GitHub Pages link or just double-click the file after cloning or downloading.
 2. Plug the TV into the laptop as an **extended** display (not mirrored).
 3. Click **Open TV window**, drag the new window onto the TV, then click the red button once to turn on sound and full screen.
-4. Enter player names and click **Start game**.
+4. Enter player names. You can also add **your own envelope words** (inside jokes, the birthday person's name). Each one is guaranteed to land in someone's envelope.
+5. Click **Practice round first** to have the computer set one word while everyone learns the game (no points), or **Start game**.
 
-The laptop shows one big action at a time, and **Enter** always does the obvious next step. Scores (with ± to fix mistakes), Undo and the TV window button are in the top bar. Once a hint is revealed, guessing starts automatically after 4 seconds (you can turn that off on the setup screen). The two windows sync automatically, and the TV never receives the hidden word until it's revealed. The game is saved in the browser, so refreshing either window doesn't lose anything. **Undo** reverses any mistake.
+The version number (like `v12`) shows on the setup screen and in the TV's top-left corner. If it doesn't match the latest version, hard-refresh (Cmd+Shift+R or Ctrl+Shift+R).
+
+### Using it
+
+- **The laptop shows one big action at a time.** **Enter** always does the obvious next step.
+- **The top bar** has **Rules on TV** (a how-to-play slide), **Scores** (with ± to fix mistakes), the TV window, **Undo** and **End**.
+- **The rules slide is on the TV automatically** while the first word is being picked.
+- **The two windows sync automatically.** The TV never receives the hidden word until it's revealed.
+- **The game is saved in the browser**, so refreshing either window doesn't lose anything.
 
 ## Rules
 
 - Each round, every player takes one turn as the **setter**, in a shuffled order. Everyone else guesses.
 - The setter has a private envelope of 5 nouns and picks one as the hidden word. Unused words carry over to later rounds.
-- **Hint (each stage):** the setter types one-word hints on the laptop until one scores **95%+** similarity. By default the 25 closest distinct words reach 95%, plus any direct synonyms, which don't use up one of the 10 spots. Every miss is also shown on the TV with its score, so misses give information away. The goal is to hit 95% quickly with a hint people can't easily crack.
+- **Hint (each stage):** the setter types one-word hints on the laptop until one scores **95%+** similarity. That hint goes on the TV, and so does every miss with its score, so misses give information away too. The goal is to hit 95% quickly with a hint people can't easily crack.
 - After **20** misses, or when time runs out, the game reveals the **closest word** to the hidden word instead, which usually gives it away.
-- **Guess:** everyone else secretly writes a guess on paper before the timer ends, then all papers are revealed together. The setter ticks off who was right. There's also a "check a guess" box for close calls like plurals.
+- **Guess:** once the hint is up, a guess timer starts automatically. Everyone else secretly writes one guess on paper.
+- **Reveal:** the setter types in each paper's guess. Right answers (including plurals) are marked automatically, and the TV shows every guess with its similarity score. Click a mark to override it.
 - If anyone is right, they score **1** point and the turn ends. If nobody is right, the setter scores **1 / 2 / 3** and play moves on to the next stage, where the setter needs another 95% hint. Surviving all three stages is worth 6.
 - Scores double from round 2 on. Highest total wins.
 
-You can change all the numbers on the setup screen (tries, timers, threshold, how many words reach 95%, points, rounds). You can also hide missed tries from the TV, so only the 95% hint is shown.
+You can change all the numbers on the setup screen: tries, timers, threshold, how many words reach 95%, points and rounds. You can also hide missed tries from the TV, or turn off automatic guessing.
+
+**After the game**, the TV shows the final standings plus highlights: the sneakiest hint, the closest miss, the sharpest guesser, the toughest setter and the fastest hint. On the laptop, **Download game log** saves every hint, miss, guess and score as a JSON file. That file is useful for tuning the scoring.
 
 ## How scores work
 
-Raw similarity numbers mean different things for different words, so scores are calibrated by **rank** among the 50,000 most common words. Rarer words (moggie, dosh, frappuccino) can still be used as hints and get a score, but they don't take up the top spots:
+Raw similarity numbers mean different things for different words, so scores are calibrated by **rank**: how far down a word sits among the hidden word's closest words.
 
 | Score | Meaning |
 |---|---|
 | 99.5% | the single closest word |
 | 95% | the 25th closest (the setup screen can change this number) |
-
-Three kinds of words don't use up a rank spot:
-
-- **Plurals** share a spot with their singular (kitten and kittens count once).
-- **Direct synonyms** of the hidden word still score 95%+, but don't use up a spot, so words with many synonyms still leave room for creative hints. Synonyms come from WordNet, and are kept only if the vectors also rank them in the top 100, which drops wrong senses like cat → guy. About half the hidden words have at least one.
-- **Words that are blocked as hints** (plurals and compounds of the hidden word).
 | 88% | top 100 |
 | 65% | top 1,000 |
 | 30% | top 10,000 |
 
-The show's own rules say 95% ends the hints. Korean fan remakes put that bar at about the top 3 to top 10 words, and 10 is a good middle ground. Use **Try the scorer** on the setup screen to play with it.
+Ranks count only distinct real words, so these don't use up a spot:
+
+- **Names, fragments and typos** (starbucks, ipad, maersk, cappucino). These can still be typed as hints and get a score from their meaning. They just don't count as one of the 25. "Real" means listed in WordNet, or an inflection of a word that is.
+- **Plurals** share a spot with their singular (kitten and kittens count once).
+- **Direct synonyms** of the hidden word still score 95%+, so words with many synonyms leave room for creative hints. Synonyms come from WordNet and are kept only if the vectors also rank them in the top 100, which drops wrong senses like cat → guy.
+- **Words blocked as hints:** plurals, words containing the hidden word, and compounds of short hidden words (catnip or wildcat for cat).
+
+The show's rules say a 95% hint ends the hint phase. Korean fan remakes put that bar at about the top 3 to top 10 words. 25 is friendlier for a party. Use **Try the scorer** on the setup screen to experiment.
 
 ### Why these vectors
 
@@ -57,24 +70,49 @@ Four free English vector sets were compared on SimLex-999, a benchmark of human 
 | ConceptNet Numberbatch 17.06 | **0.65** | **0.82** |
 | **Numberbatch + word2vec (used)** | 0.58 | 0.79 |
 
-Numberbatch alone scores best but has odd neighbors (apple → ipad, acer; dragon → kirin, naga). Averaging with word2vec fixes most of those (apple → pear, fruit) at a small cost. The vocabulary is the 120,000 most frequent single words in word2vec that Numberbatch also has, so it includes proper nouns (paris, starbucks, vesuvius) and newer words (meow, barista, hashtag). Words newer than about 2017 (selfie, emoji, tiktok) and two-word phrases aren't included. The vectors are compressed to 200 dimensions and int8. To rerun the comparison, see `tools/eval/`.
+Numberbatch alone scores best but has odd neighbors (apple → ipad, acer; dragon → kirin, naga). Averaging with word2vec fixes most of those (apple → pear, fruit) at a small cost.
 
-Limits: static word vectors still rate "siblings" close, so cat–dog clears 95%. Plurals, words containing the hidden word, and compounds built on short hidden words (catnip or wildcat for cat) are blocked as hints.
+Other things tried that didn't help:
+
+- weighting toward Numberbatch (the odd neighbors come back)
+- adding fastText
+- "all-but-the-top" post-processing
+- counter-fitting to WordNet synonyms and antonyms (made it worse)
+
+The vocabulary is the 120,000 most frequent single words in word2vec that Numberbatch also has. That includes proper nouns (paris, vesuvius) and newer words (meow, barista, hashtag). Words newer than about 2017 (selfie, emoji, tiktok) and two-word phrases aren't included. Vectors are compressed to 200 dimensions and int8.
+
+Limits: static word vectors still rate "siblings" close, so cat–dog clears 95%.
+
+### The hidden-word pool
+
+`tools/nouns.txt` holds 390 everyday nouns. They were checked so each word's closest words match the meaning a player would intend. Seven were swapped out because their neighbors followed a different sense:
+
+| Removed | Its closest words were |
+|---|---|
+| key | crucial, important |
+| umbrella | auspices, organization |
+| net | profit, earnings |
+| chain | retailer, stores |
+| watch | see, observe |
+| magnet | attraction, lure |
+| shield | protect, safeguard |
 
 ## Files
 
 - `index.html`, `app.js`, `style.css`: the game (host view, and the TV view at `?view=tv`)
 - `scoring.js`: the similarity engine
-- `words.js`: the vocabulary, the hidden-word list, and int8-quantized vectors (generated)
-- `tools/nouns.txt`: the hidden-word pool. Edit it and rebuild to change which words come up.
-- `tools/build_vectors.py`: rebuilds `words.js`. Download `conceptnet-numberbatch-17-06-300` and `word2vec-google-news-300` from the [gensim-data releases](https://github.com/RaRe-Technologies/gensim-data/releases). Then run (needs about 3 GB of RAM):
-
+- `words.js`: the vocabulary and int8-quantized vectors (generated, 32 MB)
+- `lexicon.js`: the hidden-word pool, real-word flags and confirmed synonyms (generated)
+- `tools/nouns.txt`: the hidden-word pool. Edit it, then run `node tools/build_lexicon.js`.
+- `tools/build_vectors.py`: rebuilds `words.js`. Download `conceptnet-numberbatch-17-06-300` and `word2vec-google-news-300` from the [gensim-data releases](https://github.com/RaRe-Technologies/gensim-data/releases), then run (needs about 3 GB of RAM):
   ```
   pip install numpy gensim
   python3 tools/build_vectors.py conceptnet-numberbatch-17-06-300.gz word2vec-google-news-300.gz 120000 200
   ```
-- `synonyms.js`: confirmed synonyms for each hidden word (generated)
-- `tools/wordnet_synonyms.py` and `tools/build_synonyms.js`: rebuild `synonyms.js` from [Open English WordNet](https://github.com/globalwordnet/english-wordnet/releases) (`english-wordnet-2024.xml.gz`). Run `python3 tools/wordnet_synonyms.py english-wordnet-2024.xml.gz`, then `node tools/build_synonyms.js`.
-- `tools/eval/`: the scripts behind the vector comparison above
+- `tools/wordnet_synonyms.py`: extracts `tools/wordnet_raw.json` (synonyms) and `tools/wordnet_lemmas.txt` (dictionary words) from [Open English WordNet](https://github.com/globalwordnet/english-wordnet/releases) (`english-wordnet-2024.xml.gz`).
+- `tools/build_lexicon.js`: builds `lexicon.js` from the above.
+- `tools/eval/`: the scripts behind the vector comparison.
 
-Word vectors: [ConceptNet Numberbatch](https://github.com/commonsense/conceptnet-numberbatch) 17.06 (Speer, Chin & Havasi, 2017), CC BY-SA 4.0, so `words.js` is CC BY-SA 4.0 too. [word2vec Google News](https://code.google.com/archive/p/word2vec/) (Mikolov et al., 2013), Apache 2.0. Synonyms: [Open English WordNet](https://en-word.net/) 2024, CC BY 4.0.
+When you change the code, bump the `?v=` numbers in `index.html` and `VERSION` in `app.js`, so browsers load the new files.
+
+Credits: [ConceptNet Numberbatch](https://github.com/commonsense/conceptnet-numberbatch) 17.06 (Speer, Chin & Havasi, 2017) is CC BY-SA 4.0, so `words.js` is CC BY-SA 4.0 too. [word2vec Google News](https://code.google.com/archive/p/word2vec/) (Mikolov et al., 2013) is Apache 2.0. [Open English WordNet](https://en-word.net/) 2024 is CC BY 4.0.
