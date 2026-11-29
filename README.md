@@ -17,7 +17,7 @@ The two windows sync automatically, and the TV never receives the hidden word un
 
 - Each round, every player takes one turn as the **setter**, in a shuffled order. Everyone else guesses.
 - The setter has a private envelope of 5 nouns and picks one as the hidden word. Unused words carry over to later rounds.
-- **Hint (each stage):** the setter types one-word hints on the laptop until one scores **95%+** similarity. By default the 10 closest distinct words reach 95%, plus any direct synonyms, which don't use up one of the 10 spots. Every miss is also shown on the TV with its score, so misses give information away. The goal is to hit 95% quickly with a hint people can't easily crack.
+- **Hint (each stage):** the setter types one-word hints on the laptop until one scores **95%+** similarity. By default the 25 closest distinct words reach 95%, plus any direct synonyms, which don't use up one of the 10 spots. Every miss is also shown on the TV with its score, so misses give information away. The goal is to hit 95% quickly with a hint people can't easily crack.
 - After **20** misses, or when time runs out, the game reveals the **closest word** to the hidden word instead, which usually gives it away.
 - **Guess:** everyone else secretly writes a guess on paper before the timer ends, then all papers are revealed together. The setter ticks off who was right. There's also a "check a guess" box for close calls like plurals.
 - If anyone is right, they score **1** point and the turn ends. If nobody is right, the setter scores **1 / 2 / 3** and play moves on to the next stage, where the setter needs another 95% hint. Surviving all three stages is worth 6.
@@ -32,7 +32,7 @@ Raw similarity numbers mean different things for different words, so scores are 
 | Score | Meaning |
 |---|---|
 | 99.5% | the single closest word |
-| 95% | the 10th closest (the setup screen can change this number) |
+| 95% | the 25th closest (the setup screen can change this number) |
 
 Three kinds of words don't use up a rank spot:
 

@@ -25,7 +25,7 @@
     this.vecs = v;
     this.s2 = data.scale * data.scale;
     this.cache = new Map();
-    this.hitRank = 10;
+    this.hitRank = 25;
     // Ranks are counted among the most common words only, so rare words and misspellings
     // can still be used as hints but don't crowd out normal words at the top.
     this.ref = Math.min(data.ref || 50000, this.words.length);

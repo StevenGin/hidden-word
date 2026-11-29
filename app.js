@@ -13,7 +13,7 @@
   try { chan = new BroadcastChannel('hidden-word'); } catch (e) { /* older browsers */ }
 
   const DEFAULTS = {
-    rounds: 2, maxAttempts: 20, hintSeconds: 180, guessSeconds: 75, threshold: 95, hitRank: 10, showAttempts: true,
+    rounds: 2, maxAttempts: 20, hintSeconds: 180, guessSeconds: 75, threshold: 95, hitRank: 25, showAttempts: true,
     guessPoints: [1, 1, 1], setterPoints: [1, 2, 3], doubleRound2: true,
   };
 
@@ -316,7 +316,7 @@
 
     function renderSetup() {
       const saved = (() => { try { return JSON.parse(localStorage.getItem('hw-setup')) || {}; } catch (e) { return {}; } })();
-      const st = { ...DEFAULTS, ...(saved.v === 3 ? saved.settings : {}) };
+      const st = { ...DEFAULTS, ...(saved.v === 4 ? saved.settings : {}) };
       $app.innerHTML = `
         <main class="setup">
           <h1>Hidden Word</h1>
@@ -363,7 +363,7 @@
           doubleRound2: document.getElementById('doubleRound2').checked,
         };
         if (!settings.guessPoints || !settings.setterPoints) { m.textContent = 'Points need three numbers, like 1/2/3.'; return; }
-        localStorage.setItem('hw-setup', JSON.stringify({ v: 3, names, settings }));
+        localStorage.setItem('hw-setup', JSON.stringify({ v: 4, names, settings }));
         startGame(names, settings);
       };
       document.getElementById('tryForm').onsubmit = e => {
@@ -592,7 +592,7 @@
         Surviving all three stages is worth 6 in total.</li>
       <li>Round 2 scores double. Highest score wins.</li>
     </ol>
-    <p class="small">Scores are calibrated per hidden word: by default the 10 closest distinct common words score 95%+, plus direct synonyms (they don't use up a spot), 88% ≈ top 100, 65% ≈ top 1,000.</p>`;
+    <p class="small">Scores are calibrated per hidden word: by default the 25 closest distinct common words score 95%+, plus direct synonyms (they don't use up a spot), 88% ≈ top 100, 65% ≈ top 1,000.</p>`;
 
   function hintTable(hints) {
     if (!hints.length) return '';
