@@ -150,3 +150,5 @@ body.tv { overflow: hidden; height: 100vh; font-size: 1.6vw; background: radial-
 .misses span { font-size: 1.15em; }
 .misses span b { color: var(--text); margin-left: .3vw; }
 .misses span.fresh { outline: 1px solid #4a4a57; animation: slidein .35s ease-out; }
+.ver { font-size: .9rem; font-weight: 400; letter-spacing: 0; color: var(--muted); opacity: .6; vertical-align: middle; }
+.tv-round .ver { font-size: .55em; margin-right: .6vw; }
