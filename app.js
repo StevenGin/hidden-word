@@ -13,7 +13,7 @@
   try { chan = new BroadcastChannel('hidden-word'); } catch (e) { /* older browsers */ }
 
   const DEFAULTS = {
-    rounds: 2, maxAttempts: 20, hintSeconds: 180, guessSeconds: 75, threshold: 95, showAttempts: true,
+    rounds: 2, maxAttempts: 20, hintSeconds: 180, guessSeconds: 75, threshold: 95, hitRank: 10, showAttempts: true,
     guessPoints: [1, 1, 1], setterPoints: [1, 2, 3], doubleRound2: true,
   };
 
@@ -39,6 +39,7 @@
     function undo() {
       if (!history.length) return;
       S = JSON.parse(history.pop());
+      if (S && S.settings) engine.setHitRank(S.settings.hitRank);
       ui.msg = 'Undone.'; ui.msgKind = '';
       save(); publish(); render();
     }
@@ -78,6 +79,7 @@
 
     /* ---------- game actions ---------- */
     function startGame(names, settings) {
+      engine.setHitRank(settings.hitRank);
       const pool = shuffle(engine.nouns.slice());
       commit(() => {
         S = {
@@ -314,7 +316,7 @@
 
     function renderSetup() {
       const saved = (() => { try { return JSON.parse(localStorage.getItem('hw-setup')) || {}; } catch (e) { return {}; } })();
-      const st = { ...DEFAULTS, ...(saved.v === 2 ? saved.settings : {}) };
+      const st = { ...DEFAULTS, ...(saved.v === 3 ? saved.settings : {}) };
       $app.innerHTML = `
         <main class="setup">
           <h1>Hidden Word</h1>
@@ -330,6 +332,7 @@
               <label>Hint time (sec) <input type="number" id="hintSeconds" min="15" max="900" value="${st.hintSeconds}"></label>
               <label>Guess time (sec) <input type="number" id="guessSeconds" min="10" max="600" value="${st.guessSeconds}"></label>
               <label>Score a hint must hit (%) <input type="number" id="threshold" min="50" max="100" value="${st.threshold}"></label>
+              <label>Words per hidden word that reach 95% <input type="number" id="hitRank" min="2" max="50" value="${st.hitRank}"></label>
               <label class="row"><input type="checkbox" id="showAttempts" ${st.showAttempts ? 'checked' : ''}> Show missed tries on the TV</label>
               <label>Guesser points, stages 1/2/3 <input id="guessPoints" value="${st.guessPoints.join('/')}"></label>
               <label>Setter points, stages 1/2/3 <input id="setterPoints" value="${st.setterPoints.join('/')}"></label>
@@ -355,12 +358,12 @@
         const pts = id => { const a = document.getElementById(id).value.split(/[\/,\s]+/).map(Number).filter(n => !isNaN(n)); return a.length === 3 ? a : null; };
         const settings = {
           rounds: num('rounds'), maxAttempts: num('maxAttempts'), hintSeconds: num('hintSeconds'), guessSeconds: num('guessSeconds'),
-          threshold: num('threshold'), showAttempts: document.getElementById('showAttempts').checked,
+          threshold: num('threshold'), hitRank: num('hitRank'), showAttempts: document.getElementById('showAttempts').checked,
           guessPoints: pts('guessPoints'), setterPoints: pts('setterPoints'),
           doubleRound2: document.getElementById('doubleRound2').checked,
         };
         if (!settings.guessPoints || !settings.setterPoints) { m.textContent = 'Points need three numbers, like 1/2/3.'; return; }
-        localStorage.setItem('hw-setup', JSON.stringify({ v: 2, names, settings }));
+        localStorage.setItem('hw-setup', JSON.stringify({ v: 3, names, settings }));
         startGame(names, settings);
       };
       document.getElementById('tryForm').onsubmit = e => {
@@ -418,6 +421,7 @@
       };
     }
 
+    if (S && S.settings) engine.setHitRank(S.settings.hitRank);
     if (S && S.phase !== 'setup' && S.word) engine.profile(S.word);
     render(); publish();
   }
@@ -588,7 +592,7 @@
         Surviving all three stages is worth 6 in total.</li>
       <li>Round 2 scores double. Highest score wins.</li>
     </ol>
-    <p class="small">Scores are calibrated per hidden word out of 50,000 words: about 25 words score 95%+, 88% ≈ top 100, 65% ≈ top 1,000.</p>`;
+    <p class="small">Scores are calibrated per hidden word out of 50,000 words: by default the 10 closest words score 95%+, 88% ≈ top 100, 65% ≈ top 1,000.</p>`;
 
   function hintTable(hints) {
     if (!hints.length) return '';

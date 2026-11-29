@@ -1,18 +1,25 @@
-"""Build words.js from GloVe (glove-wiki-gigaword-100, gensim-data release).
+"""Build words.js: a blend of ConceptNet Numberbatch 17.06 and Google News word2vec,
+compressed with PCA to 256 dimensions and quantized to int8.
 
-Usage: python3 tools/build_vectors.py path/to/glove-wiki-gigaword-100.gz [vocab_size]
+Why the blend: on SimLex-999 (human similarity ratings) GloVe scores 0.30, word2vec 0.45,
+Numberbatch 0.65, blend 0.58. Numberbatch alone has odd neighbors (apple -> ipad, acer;
+dragon -> kirin, naga), and averaging with word2vec smooths those out. See README.md and tools/eval/.
 
-Output: words.js defining window.HW_DATA = {dim, scale, words, vecs, nouns}
-  words: '|'-joined vocabulary (frequency order)
-  vecs:  base64 of int8 unit-normalized vectors (vocab_size * dim bytes)
-  nouns: curated hidden-word list (tools/nouns.txt), all guaranteed in vocab
+Inputs (gensim-data releases, https://github.com/RaRe-Technologies/gensim-data/releases):
+  glove-wiki-gigaword-100.gz          only used for the vocabulary's word-frequency order
+  conceptnet-numberbatch-17-06-300.gz
+  word2vec-google-news-300.gz
+
+Usage: python3 tools/build_vectors.py GLOVE.gz NUMBERBATCH.gz WORD2VEC.gz [vocab_size] [dims]
+Needs numpy and gensim.
 """
 import base64, gzip, json, os, re, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-src = sys.argv[1]
-N = int(sys.argv[2]) if len(sys.argv) > 2 else 50000
+glove_p, nb_p, w2v_p = sys.argv[1:4]
+N = int(sys.argv[4]) if len(sys.argv) > 4 else 50000
+DIMS = int(sys.argv[5]) if len(sys.argv) > 5 else 256
 
 STOP = set("""a an the and or but if then else of to in on at by for with from up down out over under
 again further once here there when where why how all any both each few more most other some such no nor not
@@ -30,44 +37,61 @@ for w in open(os.path.join(HERE, "nouns.txt")):
     if w and w not in nouns:
         nouns.append(w)
 
-words, vecs = [], []
-seen = set()
-need = set(nouns)
+# 1. Candidate vocabulary in frequency order (from GloVe's word list)
 word_re = re.compile(r"^[a-z]{2,}$")
-with gzip.open(src, "rt", encoding="utf8") as f:
-    first = f.readline().split()
-    if len(first) != 2:  # no header line
-        f.seek(0)
+cand, seen = [], set()
+with gzip.open(glove_p, "rt", encoding="utf8") as f:
     for line in f:
-        parts = line.rstrip().split(" ")
-        w = parts[0]
-        if w in seen or not word_re.match(w) or w in STOP:
-            continue
-        if len(words) >= N and w not in need:
-            continue
-        seen.add(w)
-        need.discard(w)
-        words.append(w)
-        vecs.append(np.asarray(parts[1:], dtype=np.float32))
-        if len(words) >= N and not need:
-            break
+        w = line.split(" ", 1)[0]
+        if w in seen or not word_re.match(w) or w in STOP: continue
+        seen.add(w); cand.append(w)
+        if len(cand) >= N * 1.4: break
+V = set(cand) | set(nouns)
 
-if need:
-    print("WARNING: nouns missing from GloVe:", sorted(need))
-    nouns = [n for n in nouns if n not in need]
+# 2. Numberbatch (English entries only)
+nb = {}
+with gzip.open(nb_p, "rt", encoding="utf8") as f:
+    f.readline()
+    for line in f:
+        if not line.startswith("/c/en/"): continue
+        w, _, rest = line.partition(" ")
+        w = w[6:]
+        if w in V and w not in nb: nb[w] = np.asarray(rest.split(), np.float32)
 
-V = np.stack(vecs)
-V /= np.linalg.norm(V, axis=1, keepdims=True)
-scale = 127.0 / np.abs(V).max()
-Q = np.clip(np.round(V * scale), -127, 127).astype(np.int8)
-dim = V.shape[1]
-print(f"vocab={len(words)} dim={dim} scale={scale:.2f} nouns={len(nouns)}")
+# 3. word2vec (prefer exact lowercase entry, else first cased variant)
+from gensim.models import KeyedVectors
+kv = KeyedVectors.load_word2vec_format(w2v_p, binary=True, limit=1000000)
+wv = {}
+for w in kv.index_to_key:
+    if w in V and w not in wv: wv[w] = kv[w]
+for w in kv.index_to_key:
+    lw = w.lower()
+    if lw in V and lw not in wv: wv[lw] = kv[w]
+
+words = [w for w in cand if w in nb and w in wv][:N]
+for n in nouns:
+    if n not in words and n in nb and n in wv: words.append(n)
+missing = [n for n in nouns if n not in words]
+if missing:
+    print("WARNING: hidden nouns missing from vectors, dropped:", missing)
+    nouns = [n for n in nouns if n not in missing]
+
+unit = lambda x: x / np.linalg.norm(x, axis=1, keepdims=True)
+E = np.hstack([unit(np.stack([nb[w] for w in words])), unit(np.stack([wv[w] for w in words]))]) / np.sqrt(2)
+X = E - E.mean(0)
+rs = np.random.RandomState(0)
+_, _, Vt = np.linalg.svd(X[rs.choice(len(X), min(20000, len(X)), replace=False)], full_matrices=False)
+P = unit(X @ Vt[:DIMS].T)
+scale = 127.0 / np.abs(P).max()
+Q = np.clip(np.round(P * scale), -127, 127).astype(np.int8)
+print(f"vocab={len(words)} dim={DIMS} scale={scale:.2f} nouns={len(nouns)}")
 
 out = os.path.join(HERE, "..", "words.js")
 with open(out, "w") as f:
-    f.write("// Generated by tools/build_vectors.py from GloVe 6B (Wikipedia+Gigaword), PDDL licensed.\n")
+    f.write("// Generated by tools/build_vectors.py: ConceptNet Numberbatch 17.06 (CC BY-SA 4.0) blended with\n")
+    f.write("// Google News word2vec (Apache 2.0), PCA to %d dims, int8. Word order by frequency.\n" % DIMS)
     f.write("window.HW_DATA = {")
-    f.write(f'dim:{dim},scale:{scale:.6f},')
+    f.write(f"dim:{DIMS},scale:{scale:.6f},")
     f.write("words:" + json.dumps("|".join(words)) + ",")
     f.write("nouns:" + json.dumps(nouns) + ",")
     f.write('vecs:"' + base64.b64encode(Q.tobytes()).decode() + '"};\n')

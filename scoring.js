@@ -1,9 +1,9 @@
 // Similarity engine: GloVe cosine similarity, rescaled per hidden word by neighbor rank
 // so scores mean the same thing for every word:
-//   99.5 = the single nearest word, 95 = 25th nearest, 88 = top 100, 65 = top 1,000, 30 = top 10,000.
-// So roughly 25 words per hidden word clear the 95% bar.
+//   99.5 = the single nearest word, 95 = the Kth nearest (K = hitRank, default 10),
+//   88 = top 100, 65 = top 1,000, 30 = top 10,000.
+// So K words per hidden word clear the 95% bar.
 (function (root) {
-  const RANKS = [1, 25, 100, 1000, 10000];
   const SCORES = [99.5, 95, 88, 65, 30];
 
   function Engine(data) {
@@ -19,7 +19,13 @@
     this.vecs = v;
     this.s2 = data.scale * data.scale;
     this.cache = new Map();
+    this.hitRank = 10;
   }
+
+  Engine.prototype.setHitRank = function (k) {
+    k = Math.max(2, Math.min(50, Math.round(k) || 10));
+    if (k !== this.hitRank) { this.hitRank = k; this.cache.clear(); }
+  };
 
   Engine.prototype.has = function (w) { return this.index.has(normalize(w)); };
 
@@ -39,6 +45,7 @@
     const n = this.words.length, all = new Float64Array(n - 1);
     for (let i = 0, j = 0; i < n; i++) if (i !== t) all[j++] = this.cos(t, i);
     const sorted = all.slice().sort().reverse();
+    const RANKS = [1, this.hitRank, Math.max(100, this.hitRank * 4), 1000, 10000];
     const anchors = RANKS.map(r => sorted[Math.min(r, sorted.length) - 1]);
     const p = { t, anchors, min: sorted[sorted.length - 1], sorted };
     this.cache.set(target, p);

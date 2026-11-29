@@ -2,7 +2,7 @@
 
 A local party version of the "Hidden Word" game from *The Devil's Plan 3*. One laptop is the setter's private screen. A second window goes on the TV for everyone. Guesses are written on paper.
 
-Everything runs in the browser and works offline. The similarity scoring uses bundled GloVe word vectors (50,000 English words), so there are no API keys or servers.
+Everything runs in the browser and works offline. The similarity scoring uses bundled word vectors for 50,000 English words (ConceptNet Numberbatch blended with word2vec), so there are no API keys or servers.
 
 ## Setup
 
@@ -17,29 +17,43 @@ The two windows sync automatically, and the TV never receives the hidden word un
 
 - Each round, every player takes one turn as the **setter**, in a shuffled order. Everyone else guesses.
 - The setter has a private envelope of 5 nouns and picks one as the hidden word. Unused words carry over to later rounds.
-- **Hint (each stage):** the setter types one-word hints on the laptop until one scores **95%+** similarity. Every miss is also shown on the TV with its score, so misses give information away. The goal is to hit 95% quickly with a hint people can't easily crack.
+- **Hint (each stage):** the setter types one-word hints on the laptop until one scores **95%+** similarity. By default only the 10 closest words to the hidden word reach 95%, so it takes a near-synonym. Every miss is also shown on the TV with its score, so misses give information away. The goal is to hit 95% quickly with a hint people can't easily crack.
 - After **20** misses, or when time runs out, the game reveals the **closest word** to the hidden word instead, which usually gives it away.
 - **Guess:** everyone else secretly writes a guess on paper before the timer ends, then all papers are revealed together. The setter ticks off who was right. There's also a "check a guess" box for close calls like plurals.
 - If anyone is right, they score **1** point and the turn ends. If nobody is right, the setter scores **1 / 2 / 3** and play moves on to the next stage, where the setter needs another 95% hint. Surviving all three stages is worth 6.
 - Scores double from round 2 on. Highest total wins.
 
-You can change all the numbers on the setup screen (tries, timers, threshold, points, rounds). You can also hide missed tries from the TV, so only the 95% hint is shown.
+You can change all the numbers on the setup screen (tries, timers, threshold, how many words reach 95%, points, rounds). You can also hide missed tries from the TV, so only the 95% hint is shown.
 
 ## How scores work
 
-The raw cosine similarity between GloVe vectors varies a lot from word to word, so scores are calibrated by **rank** among each hidden word's 50,000 neighbors:
+Raw similarity numbers mean different things for different words, so scores are calibrated by **rank** among each hidden word's 50,000 neighbors:
 
 | Score | Meaning |
 |---|---|
 | 99.5% | the single closest word |
-| 95% | the 25th closest (so about 25 words can count as a valid hint) |
+| 95% | the 10th closest (the setup screen can change this number) |
 | 88% | top 100 |
 | 65% | top 1,000 |
 | 30% | top 10,000 |
 
-Use **Try the scorer** on the setup screen to play with it.
+The show's own rules say 95% ends the hints. Korean fan remakes put that bar at about the top 3 to top 10 words, and 10 is a good middle ground. Use **Try the scorer** on the setup screen to play with it.
 
-GloVe learned word meanings from Wikipedia and news text, so some neighbors are surprising. For example, "apple" sits closest to *microsoft* and *iphone*. That's part of the fun.
+### Why these vectors
+
+Four free English vector sets were compared on SimLex-999, a benchmark of human ratings of how *similar* (not just related) word pairs are. Higher is better:
+
+| Vectors | SimLex-999 | WordSim-353 |
+|---|---|---|
+| GloVe (2014) | 0.30 | 0.55 |
+| fastText wiki-news | 0.45 | 0.70 |
+| word2vec Google News | 0.45 | 0.70 |
+| ConceptNet Numberbatch 17.06 | **0.65** | **0.82** |
+| **Numberbatch + word2vec (used)** | 0.58 | 0.79 |
+
+Numberbatch alone scores best but has odd neighbors (apple → ipad, acer; dragon → kirin, naga). Averaging with word2vec fixes most of those (apple → pear, fruit) at a small cost. The result is compressed to 256 dimensions (no loss on the benchmark) and int8. To rerun the comparison, see `tools/eval/`.
+
+Limits: static word vectors still rate "siblings" close, so cat–dog clears 95%. Plurals and words containing the hidden word are blocked as hints.
 
 ## Files
 
@@ -47,10 +61,12 @@ GloVe learned word meanings from Wikipedia and news text, so some neighbors are 
 - `scoring.js`: the similarity engine
 - `words.js`: the vocabulary, the hidden-word list, and int8-quantized vectors (generated)
 - `tools/nouns.txt`: the hidden-word pool. Edit it and rebuild to change which words come up.
-- `tools/build_vectors.py`: rebuilds `words.js` from `glove-wiki-gigaword-100.gz` ([gensim-data release](https://github.com/RaRe-Technologies/gensim-data/releases/tag/glove-wiki-gigaword-100)):
+- `tools/build_vectors.py`: rebuilds `words.js`. Download these three files from the [gensim-data releases](https://github.com/RaRe-Technologies/gensim-data/releases): `glove-wiki-gigaword-100` (used only for word-frequency order), `conceptnet-numberbatch-17-06-300` and `word2vec-google-news-300`. Then run:
 
   ```
-  python3 tools/build_vectors.py glove-wiki-gigaword-100.gz 50000
+  pip install numpy gensim
+  python3 tools/build_vectors.py glove-wiki-gigaword-100.gz conceptnet-numberbatch-17-06-300.gz word2vec-google-news-300.gz 50000 256
   ```
+- `tools/eval/`: the scripts behind the vector comparison above
 
-Word vectors: [GloVe](https://nlp.stanford.edu/projects/glove/) (Pennington, Socher & Manning, 2014), Public Domain Dedication and License.
+Word vectors: [ConceptNet Numberbatch](https://github.com/commonsense/conceptnet-numberbatch) 17.06 (Speer, Chin & Havasi, 2017), CC BY-SA 4.0, so `words.js` is CC BY-SA 4.0 too. [word2vec Google News](https://code.google.com/archive/p/word2vec/) (Mikolov et al., 2013), Apache 2.0. Word frequency order from [GloVe](https://nlp.stanford.edu/projects/glove/), PDDL.
