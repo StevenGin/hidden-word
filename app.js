@@ -14,7 +14,7 @@
 
   const DEFAULTS = {
     rounds: 2, maxAttempts: 20, hintSeconds: 180, guessSeconds: 75, threshold: 95, showAttempts: false,
-    guessPoints: [6, 3, 1], setterPoints: [1, 2, 3], doubleRound2: true,
+    guessPoints: [1, 1, 1], setterPoints: [1, 2, 3], doubleRound2: true,
   };
 
 
@@ -574,7 +574,7 @@
         Only that hint is shown on the TV. The trick is finding one that the AI rates as close but people won't easily crack.
         After <b>20</b> misses (or when time runs out) the game reveals the closest word to the hidden word instead, which usually gives it away.</li>
       <li><b>Guess:</b> everyone else secretly writes one guess on paper before the timer ends, then all papers are revealed together.</li>
-      <li>If anyone is right, they score (6 / 3 / 1 points in stage 1 / 2 / 3) and the turn ends. If nobody is right, the setter scores (1 / 2 / 3) and play moves to the next stage, where the setter must find another 95% hint.
+      <li>If anyone is right, they score 1 point and the turn ends. If nobody is right, the setter scores (1 / 2 / 3) and play moves to the next stage, where the setter must find another 95% hint.
         Surviving all three stages is worth 6 in total.</li>
       <li>Round 2 scores double. Highest score wins.</li>
     </ol>
