@@ -4,7 +4,7 @@
  * Windows sync via BroadcastChannel + postMessage + localStorage (works from file:// and https). */
 (function () {
   'use strict';
-  const VERSION = 'v9';  // bump with the ?v= numbers in index.html on every release
+  const VERSION = 'v10';  // bump with the ?v= numbers in index.html on every release
   const IS_TV = new URLSearchParams(location.search).get('view') === 'tv';
   const KEY_STATE = 'hw-state-v1', KEY_PUB = 'hw-public-v1';
   const $app = document.getElementById('app');
@@ -501,6 +501,7 @@
           </aside>
         </main>`;
       bindTV();
+      fitStage();
     }
 
     function hintsView() {
@@ -557,7 +558,7 @@
               ? `${lr.names.map(esc).join(', ')} got it in stage ${lr.stage} · +${lr.pts}${lr.names.length > 1 ? ' each' : ''}`
               : `${esc(lr.name)} survived all 3 stages · +${lr.pts}`}</div>
             ${P.nearest ? `<p class="nearest">Closest words: ${P.nearest.map(esc).join(' · ')}</p>` : ''}
-          </div>`;
+          </div>${hintsView()}`;
         case 'gameOver': {
           const ranked = P.players.slice().sort((a, b) => b.score - a.score);
           return `<div class="podium">${ranked.map((p, i) => `<div class="pod p${Math.min(i + 1, 4)}"><span class="place">${i + 1}</span><span class="pn">${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>`;
@@ -565,6 +566,19 @@
       }
       return '';
     }
+
+    // Shrink the left panel's text until everything fits, so no hint or miss is ever cut off.
+    function fitStage() {
+      const el = document.querySelector('.tv-stage');
+      if (!el) return;
+      let k = 1;
+      el.style.fontSize = '';
+      while (el.scrollHeight > el.clientHeight + 1 && k > 0.4) {
+        k -= 0.05;
+        el.style.fontSize = k + 'em';
+      }
+    }
+    window.addEventListener('resize', fitStage);
 
     function bindTV() {
       const b = document.getElementById('enable');

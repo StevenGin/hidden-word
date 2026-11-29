@@ -83,7 +83,7 @@ body.tv { overflow: hidden; height: 100vh; font-size: 1.6vw; background: radial-
 .tvtimer.urgent { color: var(--red); animation: pulse 1s infinite; }
 .paused-tag { display: block; color: var(--muted); font-size: .8em; letter-spacing: .2em; }
 .tv-main { display: grid; grid-template-columns: 1fr 24vw; gap: 3vw; padding: 3vh 3vw; height: calc(100vh - 12vh); }
-.tv-stage { overflow: hidden; }
+.tv-stage { overflow: hidden; min-height: 0; }
 .tv-scores { background: rgba(255, 255, 255, .03); border: 1px solid var(--line); border-radius: 1vw; padding: 2vh 1.5vw; align-self: start; }
 .tv-scores h2 { margin: 0 0 1vh; font-size: .9em; letter-spacing: .2em; color: var(--muted); }
 .tv-scores ol { list-style: none; margin: 0; padding: 0; }
@@ -100,9 +100,9 @@ body.tv { overflow: hidden; height: 100vh; font-size: 1.6vw; background: radial-
 .tv-hintgroup { margin-bottom: 2vh; }
 .tv-hintgroup.old { opacity: .5; }
 .grouplabel { font-size: .75em; letter-spacing: .2em; color: var(--muted); margin-bottom: .6vh; }
-.tv-hint { display: grid; grid-template-columns: 22vw 1fr 8vw 9vw; align-items: center; gap: 1.5vw; padding: 1vh 1vw; margin-bottom: .8vh; background: rgba(255, 255, 255, .035); border-radius: .6vw; animation: slidein .35s ease-out; }
+.tv-hint { display: grid; grid-template-columns: minmax(8em, 1.2fr) 1fr auto 5.5em; align-items: center; gap: 1.5vw; padding: .35em .6em; margin-bottom: .3em; background: rgba(255, 255, 255, .035); border-radius: .6vw; animation: slidein .35s ease-out; }
 .tv-hint .hw { font-size: 1.9em; font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
-.tv-hint .bar { height: 1.6vh; background: #24242d; border-radius: 1vh; overflow: hidden; }
+.tv-hint .bar { height: .5em; background: #24242d; border-radius: 1vh; overflow: hidden; }
 .tv-hint .bar span { display: block; height: 100%; background: linear-gradient(90deg, #5b5b6b, #c9c9d6); border-radius: 1vh; transition: width .8s ease-out; }
 .tv-hint .pct { font-size: 1.6em; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 .tv-hint .tag { font-size: .8em; font-weight: 800; letter-spacing: .1em; color: var(--red); }
@@ -115,12 +115,13 @@ body.tv { overflow: hidden; height: 100vh; font-size: 1.6vw; background: radial-
 .tv-banner.good { color: var(--green); background: rgba(62, 207, 142, .1); }
 .tv-banner.bad { color: var(--red); background: rgba(229, 56, 59, .12); }
 .tv-banner.gold { color: var(--gold); background: rgba(233, 185, 73, .1); }
-.tv-guess { text-align: center; margin-bottom: 3vh; }
+.tv-guess { text-align: center; margin-bottom: 1.5vh; }
+.tv-guess .big-msg { font-size: 3.2em; }
 .tv-guess .big-msg { color: var(--red); }
 .tv-guess p { color: var(--muted); font-size: 1.2em; margin: .5vh 0 0; }
 .pulse { animation: pulse 1.4s infinite; }
-.tv-reveal { text-align: center; padding-top: 6vh; }
-.reveal-word { font-size: 9vw; font-weight: 900; color: var(--red); letter-spacing: .04em; text-transform: uppercase; margin: 0 0 3vh; animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); text-shadow: 0 0 60px rgba(229, 56, 59, .4); }
+.tv-reveal { text-align: center; padding-top: 1vh; margin-bottom: 2vh; }
+.reveal-word { font-size: 5.5em; font-weight: 900; color: var(--red); letter-spacing: .04em; text-transform: uppercase; margin: 0 0 3vh; animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); text-shadow: 0 0 60px rgba(229, 56, 59, .4); }
 .nearest { color: var(--muted); font-size: 1.1em; }
 .podium { display: flex; flex-direction: column; gap: 1.2vh; padding-top: 2vh; }
 .pod { display: grid; grid-template-columns: 5vw 1fr auto; align-items: center; padding: 1.6vh 2vw; border-radius: .8vw; background: rgba(255, 255, 255, .04); font-size: 1.5em; animation: slidein .5s ease-out both; }
@@ -141,7 +142,7 @@ body.tv { overflow: hidden; height: 100vh; font-size: 1.6vw; background: radial-
 .dot.used { background: var(--red); border-color: var(--red); }
 .misses { display: flex; flex-wrap: wrap; justify-content: center; gap: .8vw; margin-top: 2.5vh; color: var(--muted); font-size: 1.1em; }
 .misses span { background: rgba(255,255,255,.04); padding: .5vh .8vw; border-radius: .5vw; }
-.newhint { text-align: center; font-size: 6vw; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; margin: 1vh 0 3vh; animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); }
+.newhint { text-align: center; font-size: 4em; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; margin: 1vh 0 3vh; animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); }
 .tv-hint.auto { outline: 2px solid var(--red); }
 .tv-hint.auto .bar span { background: var(--red); }
 .eyebrow { text-transform: uppercase; }
@@ -152,3 +153,11 @@ body.tv { overflow: hidden; height: 100vh; font-size: 1.6vw; background: radial-
 .misses span.fresh { outline: 1px solid #4a4a57; animation: slidein .35s ease-out; }
 .ver { font-size: .9rem; font-weight: 400; letter-spacing: 0; color: var(--muted); opacity: .6; vertical-align: middle; }
 .tv-round .ver { font-size: .55em; margin-right: .6vw; }
+
+.tv-main { min-height: 0; }
+.tv-hintgroup { margin-bottom: 1em; }
+.misses { gap: .4em; }
+.misses span { padding: .2em .5em; }
+.tv-reveal .eyebrow { margin-bottom: .3em; }
+.tv-reveal .reveal-word { margin-bottom: .2em; }
+.tv-reveal .tv-banner { margin-bottom: .5em; }
