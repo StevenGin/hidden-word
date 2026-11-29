@@ -56,7 +56,7 @@
         phase: S.phase, players: S.players.map(p => ({ name: p.name, score: p.score })),
         order: S.order, pos: S.pos, round: S.round, rounds: S.settings.rounds, stage: S.stage,
         hints: S.hints, attemptCount: (S.attempts || []).filter(a => a.stage === S.stage).length,
-        attempts: S.settings.showAttempts ? (S.attempts || []).filter(a => !S.hints.some(h => h.word === a.word)) : null,
+        attempts: (S.settings.showAttempts !== false) ? (S.attempts || []).filter(a => !S.hints.some(h => h.word === a.word)) : null,
         endReason: S.endReason, endsAt: S.endsAt, pausedLeft: S.pausedLeft,
         lastResult: S.lastResult, mult: mult(), settings: S.settings,
         word: revealed ? S.word : null, nearest: revealed ? S.nearest : null, sent: now(),
@@ -261,7 +261,7 @@
             <p>Keep typing one-word hints until one scores <b>${S.settings.threshold}%+</b>. Only that hint goes on the TV.
             Find one that's close by the AI's measure but hard for people to crack.
             You get <b>${S.settings.maxAttempts}</b> tries and <b>${S.settings.hintSeconds}s</b>. If you run out, the game reveals the closest word to yours, which gives a lot away.
-            ${S.settings.showAttempts ? 'Careful: every miss is shown on the TV with its score, so misses give information away too.' : 'Your misses stay private, but everyone sees how many tries you took.'}</p>
+            ${(S.settings.showAttempts !== false) ? 'Careful: every miss is shown on the TV with its score, so misses give information away too.' : 'Your misses stay private, but everyone sees how many tries you took.'}</p>
             <button class="big primary" data-act="startHints">Start stage ${S.stage} hints</button>`;
         }
         case 'hints': {
@@ -274,7 +274,7 @@
               <button class="primary">Submit</button>
             </form>
             <div class="msg ${ui.msgKind}">${esc(ui.msg)}</div>
-            ${tries.length ? `<h3 class="small">Your tries this stage${S.settings.showAttempts ? ' (shown on TV)' : ' (private)'}</h3>${hintTable(tries)}` : ''}
+            ${tries.length ? `<h3 class="small">Your tries this stage${(S.settings.showAttempts !== false) ? ' (shown on TV)' : ' (private)'}</h3>${hintTable(tries)}` : ''}
             <button data-act="giveUp">Give up (auto hint)</button>`;
         }
         case 'hintsDone': {
