@@ -4,6 +4,7 @@
  * Windows sync via BroadcastChannel + postMessage + localStorage (works from file:// and https). */
 (function () {
   'use strict';
+  const VERSION = 'v9';  // bump with the ?v= numbers in index.html on every release
   const IS_TV = new URLSearchParams(location.search).get('view') === 'tv';
   const KEY_STATE = 'hw-state-v1', KEY_PUB = 'hw-public-v1';
   const $app = document.getElementById('app');
@@ -319,7 +320,7 @@
       const st = { ...DEFAULTS, ...(saved.v === 4 ? saved.settings : {}) };
       $app.innerHTML = `
         <main class="setup">
-          <h1>Hidden Word</h1>
+          <h1>Hidden Word <span class="ver">${VERSION}</span></h1>
           <p class="lead">A party version of the word-hiding game. This laptop is the setter's screen. Open the TV window and drag it to the TV.</p>
           <button data-act="tv" class="primary-outline">Open TV window</button>
           <form id="setupForm">
@@ -480,7 +481,7 @@
     function render() {
       const overlay = audio ? '' : `<button id="enable" class="enable">Click here once to enable sound &amp; full screen</button>`;
       if (!P || P.phase === 'setup' || !P.players) {
-        $app.innerHTML = `${overlay}<div class="tv-idle"><div class="logo">HIDDEN<br>WORD</div><p>Waiting for the host to start a game…</p></div>`;
+        $app.innerHTML = `${overlay}<div class="tv-idle"><div class="logo">HIDDEN<br>WORD</div><p>Waiting for the host to start a game…</p><p class="ver">${VERSION}</p></div>`;
         return bindTV();
       }
       const setterIdx = P.order[P.pos];
@@ -489,7 +490,7 @@
       const ranked = P.order.slice().sort((a, b) => P.players[b].score - P.players[a].score);
       $app.innerHTML = `${overlay}
         <header class="tv-top">
-          <div class="tv-round">ROUND ${P.round}${P.mult > 1 ? ' <span class="x2">×2</span>' : ''}${['ready', 'hints', 'hintsDone', 'guess', 'judge'].includes(P.phase) ? ` · STAGE ${P.stage}` : ''}</div>
+          <div class="tv-round"><span class="ver">${VERSION}</span> ROUND ${P.round}${P.mult > 1 ? ' <span class="x2">×2</span>' : ''}${['ready', 'hints', 'hintsDone', 'guess', 'judge'].includes(P.phase) ? ` · STAGE ${P.stage}` : ''}</div>
           <div class="tv-setter">${P.phase === 'gameOver' ? 'FINAL RESULTS' : `SETTER: <b>${esc(sp.name)}</b>`}</div>
           <div class="tv-timer-wrap">${showTimer ? `<span id="tvtimer" class="tvtimer">${fmt(left())}</span>${P.pausedLeft != null ? '<span class="paused-tag">PAUSED</span>' : ''}` : ''}</div>
         </header>
