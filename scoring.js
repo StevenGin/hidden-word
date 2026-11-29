@@ -2,6 +2,8 @@
 // so scores mean the same thing for every word:
 //   99.5 = the single nearest word, 95 = the Kth nearest (K = hitRank, default 10),
 //   88 = top 100, 65 = top 1,000, 30 = top 10,000.
+// Hybrid: a hint ALSO scores 95+ if its raw closeness clears closeBar (see score()), so words with
+// tightly packed neighbors let a few more hints through.
 // Ranks are counted among distinct, non-synonym common words:
 //   - plurals share a slot with their singular (kitten/kittens count once)
 //   - confirmed synonyms of the hidden word (synonyms.js) don't take a slot, but still score high
@@ -27,7 +29,14 @@
     this.vecs = v;
     this.s2 = data.scale * data.scale;
     this.cache = new Map();
-    this.hitRank = 25;
+    this.hitRank = 50;
+    // Closeness bar: a hint also passes 95% if its raw similarity is at least this high, even
+    // beyond the top N. Helps words with tightly packed neighbors (tomato, garlic, piano).
+    this.closeBar = 0.5;
+    // Double-meaning words: anchor words per meaning, dominant meaning first (lexicon.js HW_MEANINGS).
+    // A hint that leans toward a secondary meaning gets a small bonus, so both meanings are playable.
+    this.meanings = {};
+    this.secondaryBonus = 3;
     // Ranks are counted among the most common words only, so rare words and misspellings
     // can still be used as hints but don't crowd out normal words at the top.
     this.ref = Math.min(data.ref || 50000, this.words.length);
@@ -47,8 +56,38 @@
   };
 
   Engine.prototype.setHitRank = function (k) {
-    k = Math.max(2, Math.min(50, Math.round(k) || 10));
+    k = Math.max(2, Math.min(200, Math.round(k) || 50));
     if (k !== this.hitRank) { this.hitRank = k; this.cache.clear(); }
+  };
+
+  Engine.prototype.setCloseBar = function (c) {
+    c = Number(c); if (!(c > 0 && c < 1)) c = 0.5;
+    this.closeBar = c;
+  };
+
+  Engine.prototype.setMeanings = function (m) { this.meanings = m || {}; this.centroids = {}; };
+  Engine.prototype.setSecondaryBonus = function (b) { b = Number(b); this.secondaryBonus = b >= 0 && b <= 20 ? b : 3; };
+
+  // Unit-length average of a meaning's anchor vectors
+  Engine.prototype.centroid = function (anchors) {
+    const d = this.dim, v = new Float64Array(d);
+    for (const a of anchors) {
+      const i = this.index.get(a); if (i === undefined) continue;
+      for (let k = 0; k < d; k++) v[k] += this.vecs[i * d + k];
+    }
+    let n = 0; for (let k = 0; k < d; k++) n += v[k] * v[k];
+    n = Math.sqrt(n) || 1; for (let k = 0; k < d; k++) v[k] /= n;
+    return v;
+  };
+
+  // Which meaning (0 = dominant) a hint leans toward, or -1 if the word has no stored meanings
+  Engine.prototype.meaningOf = function (target, word) {
+    const m = this.meanings[target]; if (!m) return -1;
+    const i = this.index.get(word); if (i === undefined) return -1;
+    const C = this.centroids[target] || (this.centroids[target] = m.map(a => this.centroid(a)));
+    const d = this.dim; let best = -1, bc = -2;
+    C.forEach((c, j) => { let s = 0; for (let k = 0; k < d; k++) s += c[k] * this.vecs[i * d + k]; if (s > bc) { bc = s; best = j; } });
+    return best;
   };
 
   Engine.prototype.has = function (w) { return this.index.has(normalize(w)); };
@@ -109,6 +148,13 @@
       }
       if (s === null) s = SCORES[SCORES.length - 1] * Math.max(0, (c - p.min) / Math.max(1e-6, a[a.length - 1] - p.min));
     }
+    // Closeness-based score: 95 at the bar, rising to 99.4 at bar + 0.25. Just below the bar it
+    // tapers off quickly (to 90 at bar - 0.05) and has no effect further down.
+    const b = this.closeBar;
+    const abs = c >= b ? Math.min(99.4, 95 + 4.4 * (c - b) / 0.25) : c >= b - 0.05 ? 95 - 100 * (b - c) : 0;
+    s = Math.max(s, abs);
+    // Secondary-meaning bonus (double-meaning words only), never past 99.4
+    if (this.secondaryBonus > 0 && s < 99.4 && this.meaningOf(target, word) > 0) s = Math.min(99.4, s + this.secondaryBonus);
     return Math.round(Math.min(99.9, Math.max(0, s)) * 10) / 10;
   };
 

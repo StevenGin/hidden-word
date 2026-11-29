@@ -1,27 +1,66 @@
-# Double-meaning hidden words: each meaning can reach 95% on its own (checked with the scorer).
-# Every envelope gets at least one of these. Rebuild lexicon.js after editing: node tools/build_lexicon.js
-watch
-umbrella
-net
-chain
-shield
-seal
-crane
-bark
-palm
-club
-mole
-organ
-bow
-bug
-rock
-plant
-bulb
-cell
-pool
-glass
-ring
-star
-mouse
-nail
-crown
+# Double-meaning hidden words. Format:  word: anchors for one meaning | anchors for another [| a third]
+# Anchors are a few words that clearly belong to that meaning. They are used to tell which meaning a
+# hint leans toward: hints for the weaker (secondary) meaning get a small score bonus.
+# Every envelope gets at least two of these. After editing: node tools/build_lexicon.js
+watch: wristwatch, clock, timepiece, stopwatch | observe, see, tv, spectator, viewer
+umbrella: parasol, raincoat, rain, canopy | organization, coalition, federation, group
+net: mesh, netting, web, fishing | profit, earnings, income, revenue
+chain: necklace, link, shackle, padlock, bracelet | retailer, restaurant, franchise, store
+shield: armor, sword, helmet, knight | protect, safeguard, defend, guard
+seal: walrus, otter, penguin, sea | stamp, emblem, envelope, wax
+crane: stork, heron, egret, bird | forklift, hoist, bulldozer, construction
+bark: tree, wood, trunk, branches | woof, dog, growl, howl
+palm: coconut, fronds, tropical, tree | hand, finger, wrist, thumb
+club: golf, bat, baton, stick | team, disco, nightclub, dance
+mole: rodent, burrow, gopher, shrew | spy, informant, traitor, agent | freckle, wart, skin
+organ: harpsichord, piano, pipes, church | kidney, liver, heart, transplant
+bow: arrow, quiver, archer, crossbow | ribbon, knot, gift | curtsy, kneel, nod
+bug: insect, beetle, ant, cockroach | glitch, error, malfunction, flaw
+rock: boulder, stone, pebble, granite | punk, band, guitar, metal
+plant: seedling, flower, shrub, tree | refinery, factory, facility
+bulb: lamp, flashlight, lightbulb | tulip, daffodil, onion, flower
+cell: jail, prison, inmate | phone, cellphone, mobile | membrane, molecule, tissue
+pool: swimming, jacuzzi, lake, pond | billiards, snooker, cue
+glass: pane, window, windshield | tumbler, goblet, mug, cup
+ring: necklace, bracelet, jewelry | boxing, arena, wrestling | bell, doorbell, chime
+star: actress, actor, celebrity, idol | supernova, galaxy, planet, sun
+mouse: rat, hamster, rodent | cursor, joystick, keyboard
+nail: hammer, screw, bolt | claw, manicure, fingernail, toenail
+crown: tiara, throne, king, queen | title, champion, championship
+bass: guitar, baritone, cello, drummer | trout, catfish, bream, fish
+jumper: sweater, cardigan, pullover | hurdler, leaper, athlete
+speaker: orator, lecturer, talker | loudspeaker, microphone, amplifier
+receiver: transmitter, antenna, radio | quarterback, linebacker, cornerback
+fighter: boxer, warrior, pugilist | warplane, jet, bomber
+summit: peak, pinnacle, mountain | conference, meeting, forum
+chamber: room, anteroom, hall | council, legislature, parliament
+panel: dashboard, wainscot, board | committee, jury, subcommittee
+delta: river, alluvial, estuary | epsilon, theta, alpha
+nickel: copper, zinc, cobalt | dime, penny, coin
+mound: hill, hillock, knoll | pitcher, batter, inning
+channel: television, broadcast, tv | canal, strait, conduit
+record: history, compilation, archive | vinyl, disc, album
+post: pillar, column, pole | mail, tweet, blog
+bull: cow, ox, cattle | bear, market, stocks
+head: neck, skull, chest | boss, chief, executive
+notebook: sketchbook, notepad, diary | laptop, computer, tablet
+remote: faraway, distant, isolated | control, controller, gadget
+flat: thin, planar, level | apartment, bedsit, maisonette
+square: plaza, piazza, courtyard | circle, rectangle, triangle
+grave: tomb, headstone, burial | solemn, serious, grievous
+lure: bait, decoy, fishing | attraction, enticement, appeal
+boot: shoe, heel, sneaker | kick, dropkick, punt
+hole: gap, crater, pothole | putt, bunker, fairway
+goal: objective, aim, target | crossbar, net, penalty
+corner: nook, alcove, angle | goalmouth, kick, penalty
+switch: toggle, dial, button | shift, change, swap
+ward: district, borough, precinct | infirmary, hospital, patient
+yard: lawn, garden, backyard | foot, inch, meter
+basket: hamper, wicker, crate | hoop, rebound, dunk
+shower: bathtub, bath, toilet | rain, rainstorm, drizzle
+cream: butter, yogurt, custard | lotion, moisturizer, gel
+clutch: throttle, pedal, gearbox | grip, grasp, clasp
+foot: toe, ankle, heel | inch, inches, yard
+atmosphere: ambiance, mood, vibe | stratosphere, ozone, exosphere
+foundation: groundwork, basement, substructure | charity, organization, institute
+spot: place, location, site | blotch, stain, fleck

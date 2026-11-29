@@ -3,7 +3,8 @@
 //            word (or an inflection of one)? Names, fragments and typos (maersk, caf, cappucino)
 //            can still be typed as hints, but don't count toward rank or the "closest words".
 //   HW_NOUNS: the hidden-word pool from tools/nouns.txt (edit that file, then rerun this script).
-//   HW_DOUBLE: double-meaning hidden words (tools/double.txt); every envelope gets at least one.
+//   HW_DOUBLE: double-meaning hidden words (tools/double.txt); every envelope gets at least two.
+//   HW_MEANINGS: anchor words per meaning for each of them, dominant meaning first.
 //   HW_SYN:  WordNet synonyms of each hidden word that the vectors confirm (within the 100
 //            closest real words). They score high but don't count toward the 95% limit.
 // Usage: node tools/build_lexicon.js   (after build_vectors.py and wordnet_synonyms.py)
@@ -41,8 +42,22 @@ const nouns = [...new Set(fs.readFileSync(path.join(__dirname, 'nouns.txt'), 'ut
 const missing = nouns.filter(w => !e.has(w));
 if (missing.length) console.log('WARNING: not in word list, dropped:', missing.join(', '));
 e.nouns = nouns.filter(w => e.has(w));
-const double = fs.readFileSync(path.join(__dirname, 'double.txt'), 'utf8').split('\n').map(x => x.trim().toLowerCase())
-  .filter(x => x && !x.startsWith('#') && e.nouns.includes(x));
+// Double-meaning words with anchor words per meaning; the dominant meaning (the one more of the
+// word's 100 closest neighbors lean toward) goes first, so hints for the others get the bonus.
+const meanings = {};
+for (const line of fs.readFileSync(path.join(__dirname, 'double.txt'), 'utf8').split('\n')) {
+  const t = line.trim(); if (!t || t.startsWith('#')) continue;
+  const [w, rest] = t.split(':').map(x => x.trim().toLowerCase());
+  const groups = rest.split('|').map(g => g.split(',').map(x => x.trim()).filter(x => e.has(x)));
+  if (!e.has(w) || groups.length < 2 || groups.some(g => !g.length)) { console.log('WARNING: skipping double-meaning entry', w); continue; }
+  if (!e.nouns.includes(w)) e.nouns.push(w);   // double-meaning words are always in the pool
+  e.setMeanings({ [w]: groups });
+  const counts = groups.map(() => 0);
+  for (const n of e.nearest(w, 100)) { const j = e.meaningOf(w, n); if (j >= 0) counts[j]++; }
+  const order = groups.map((g, j) => j).sort((a, b) => counts[b] - counts[a]);
+  meanings[w] = order.map(j => groups[j]);
+}
+const double = Object.keys(meanings);
 const raw = JSON.parse(fs.readFileSync(path.join(__dirname, 'wordnet_raw.json'), 'utf8'));
 const syn = {};
 let n = 0;
@@ -55,6 +70,7 @@ fs.writeFileSync(path.join(__dirname, '..', 'lexicon.js'),
   'window.HW_REAL = "' + real + '";\n' +
   'window.HW_NOUNS = ' + JSON.stringify(e.nouns) + ';\n' +
   'window.HW_DOUBLE = ' + JSON.stringify(double) + ';\n' +
+  'window.HW_MEANINGS = ' + JSON.stringify(meanings) + ';\n' +
   'window.HW_SYN = ' + JSON.stringify(syn) + ';\n');
 const nReal = [...real].filter(c => c === '1').length;
 console.log(`lexicon.js: ${nReal}/${REF} common words are real dictionary words; ${n}/${e.nouns.length} hidden words have confirmed synonyms`);

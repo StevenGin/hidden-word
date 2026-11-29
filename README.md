@@ -12,13 +12,14 @@ Everything runs in the browser and works offline. The similarity scoring uses bu
 4. Enter player names. You can also add **your own envelope words** (inside jokes, the birthday person's name). Each one is guaranteed to land in someone's envelope.
 5. Click **Practice round first** to have the computer set one word while everyone learns the game (no points), or **Start game**.
 
-The version number (like `v12`) shows on the setup screen and in the TV's top-left corner. If it doesn't match the latest version, hard-refresh (Cmd+Shift+R or Ctrl+Shift+R).
+The version number (like `v14`) shows on the setup screen and in the TV's top-left corner. If it doesn't match the latest version, hard-refresh (Cmd+Shift+R or Ctrl+Shift+R).
 
 ### Using it
 
 - **The laptop shows one big action at a time.** **Enter** always does the obvious next step.
 - **The top bar** has **Rules on TV** (a how-to-play slide), **Scores** (with ± to fix mistakes), the TV window, **Undo** and **End**.
 - **The rules slide is on the TV automatically** while the first word is being picked.
+- **Visuals:** an envelope opens and deals its word cards on the laptop, the TV shows the setter's envelope and a locked-in card, hints flip in with their score counting up, and the reveal flips the hidden word with confetti.
 - **The two windows sync automatically.** The TV never receives the hidden word until it's revealed.
 - **The game is saved in the browser**, so refreshing either window doesn't lose anything.
 
@@ -26,14 +27,14 @@ The version number (like `v12`) shows on the setup screen and in the TV's top-le
 
 - Each round, every player takes one turn as the **setter**, in a shuffled order. Everyone else guesses.
 - The setter has a private envelope of 5 nouns and picks one as the hidden word. Unused words carry over to later rounds.
-- **Hint (each stage):** the setter types one-word hints on the laptop until one scores **95%+** similarity. That hint goes on the TV, and so does every miss with its score, so misses give information away too. The goal is to hit 95% quickly with a hint people can't easily crack.
+- **Hint (each stage):** the setter types one-word hints on the laptop until one scores **95%+** similarity. That hint goes on the TV, and so does every miss with its score, so misses give information away too. The goal is to hit 95% quickly with a hint people can't easily crack. Each miss adds **10 seconds** to the clock.
 - After **20** misses, or when time runs out, the game reveals the **closest word** to the hidden word instead, which usually gives it away.
 - **Guess:** once the hint is up, a guess timer starts automatically. Everyone else secretly writes one guess on paper.
-- **Reveal:** the setter types in each paper's guess. Right answers (including plurals) are marked automatically, and the TV shows every guess with its similarity score. Click a mark to override it.
+- **Reveal:** the setter taps the name of everyone who wrote the right word. Optionally, type a guess to show it on the TV with its similarity score (right answers, including plurals, are marked automatically).
 - If anyone is right, they score **1** point and the turn ends. If nobody is right, the setter scores **1 / 2 / 3** and play moves on to the next stage, where the setter needs another 95% hint. Surviving all three stages is worth 6.
 - Scores double from round 2 on. Highest total wins.
 
-You can change all the numbers on the setup screen: tries, timers, threshold, how many words reach 95%, points and rounds. You can also hide missed tries from the TV, or turn off automatic guessing.
+You can change all the numbers on the setup screen: tries, timers, seconds added per miss, threshold, how many words reach 95%, the closeness bar, the secondary-meaning bonus, points and rounds. You can also hide missed tries from the TV, or turn off automatic guessing.
 
 **After the game**, the TV shows the final standings plus highlights: the sneakiest hint, the closest miss, the sharpest guesser, the toughest setter and the fastest hint. On the laptop, **Download game log** saves every hint, miss, guess and score as a JSON file. That file is useful for tuning the scoring.
 
@@ -44,10 +45,15 @@ Raw similarity numbers mean different things for different words, so scores are 
 | Score | Meaning |
 |---|---|
 | 99.5% | the single closest word |
-| 95% | the 25th closest (the setup screen can change this number) |
-| 88% | top 100 |
+| 95% | the 50th closest (the setup screen can change this number) |
+| 88% | top 200 |
 | 65% | top 1,000 |
 | 30% | top 10,000 |
+
+Two extras on top of the rank:
+
+- **The closeness bar.** A hint also scores 95%+ if its raw similarity is at least **0.5**, even beyond the top 50. That helps words whose neighbors are packed tightly (tomato, garlic, piano), where the 60th-closest word can still be a great hint. It only adds passes; it never lowers a score.
+- **The secondary-meaning bonus.** For double-meaning words, the game knows which meaning dominates in the data (for *bass*, the guitar; for *mouse*, the computer). Hints that lean toward a weaker meaning get **+3%**, so both meanings are playable: *stocks* for bull, *wicker* for basket, *walrus* for seal.
 
 Ranks count only distinct real words, so these don't use up a spot:
 
@@ -56,7 +62,7 @@ Ranks count only distinct real words, so these don't use up a spot:
 - **Direct synonyms** of the hidden word still score 95%+, so words with many synonyms leave room for creative hints. Synonyms come from WordNet and are kept only if the vectors also rank them in the top 100, which drops wrong senses like cat → guy.
 - **Words blocked as hints:** plurals, words containing the hidden word, and compounds of short hidden words (catnip or wildcat for cat).
 
-The show's rules say a 95% hint ends the hint phase. Korean fan remakes put that bar at about the top 3 to top 10 words. 25 is friendlier for a party. Use **Try the scorer** on the setup screen to experiment.
+The show's rules say a 95% hint ends the hint phase. Korean fan remakes put that bar at about the top 3 to top 10 words. 50 is friendlier for a party: below that, double-meaning words get squeezed, because their closest words are split between two meanings. Use **Try the scorer** on the setup screen to experiment.
 
 ### Why these vectors
 
@@ -85,34 +91,25 @@ Limits: static word vectors still rate "siblings" close, so cat–dog clears 95%
 
 ### The hidden-word pool
 
-`tools/nouns.txt` holds 409 everyday nouns, checked so each one's closest words make sense for the meaning a player would intend.
+`tools/nouns.txt` holds everyday nouns, and `tools/double.txt` holds 62 double-meaning ones. There are 364 hidden words in total, and every envelope gets at least two double-meaning words, marked **two meanings** on the envelope screen. A setter can hint at one meaning while everyone chases the other.
 
-**Double-meaning words make the best hidden words.** A setter can hint at one meaning while everyone chases the other. `tools/double.txt` lists 25 words where **each** meaning can reach 95% on its own:
+A word goes in the double-meaning list only if **each** meaning can reach 95% on its own. Some examples:
 
-| Word | Meaning 1 | Meaning 2 |
+| Word | One meaning | Another meaning |
 |---|---|---|
-| watch | wristwatch | observe, tv |
-| crane | stork | forklift |
-| bark | tree | woof |
-| mole | spy | freckle |
-| cell | prison | phone, membrane |
-| pool | swimming | billiards |
-| organ | harpsichord | kidney |
-| bow | arrow | ribbon, curtsy |
+| bass | guitar, baritone | trout, catfish |
+| mole | spy, informant | freckle, burrow |
+| notebook | diary, sketchbook | laptop, tablet |
+| hole | crater, gap | putt, fairway |
+| foot | toe, ankle | inch, yard |
+| receiver | antenna, radio | quarterback |
+| delta | river, estuary | epsilon, theta |
 
-The full list also includes umbrella, net, chain, shield, seal, palm, club, bug, rock, plant, bulb, glass, ring, star, mouse, nail and crown. Every envelope gets at least one double-meaning word, marked **two meanings** on the envelope screen.
+They were found by scanning WordNet for common words with meanings in different categories, checking which meanings the word vectors actually support, then reviewing by hand. Each entry lists a few anchor words per meaning; those anchors are how the game tells which meaning a hint leans toward.
 
-Some words were left out because one meaning barely registers in the data, so a setter thinking of that meaning couldn't reach 95%:
+Left out because one meaning barely registers in the data: key (lock 94, door 74), magnet, bat, bank (river), spring (coil), date (romantic), match (matchstick), knight (chess) and string (violin).
 
-| Word | Weak meaning | Best hint for it |
-|---|---|---|
-| key | lock | lock 94, door 74 |
-| magnet | metal | metal 86, fridge 37 |
-| bat | animal | vampire 75 |
-| bank | river | river 85 |
-| spring | coil | coil 66 |
-| date | romantic | boyfriend 64 |
-| match | matchstick | flame 36 |
+Also removed, as hard to hint at in an interesting way: generic objects (cup, box, sock, towel), abstract ideas (truth, freedom, time, luck), admin words (meeting, email, password, homework), seasons and times of day, and generic people (mother, teacher, friend). Add any of them back to `tools/nouns.txt` if you miss them.
 
 To test a candidate, use **Try the scorer** on the setup screen with a hint word for each meaning.
 

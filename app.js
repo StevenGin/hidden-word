@@ -4,7 +4,7 @@
  * Windows sync via BroadcastChannel + postMessage + localStorage (works from file:// and https). */
 (function () {
   'use strict';
-  const VERSION = 'v13';  // bump with the ?v= numbers in index.html on every release
+  const VERSION = 'v14';  // bump with the ?v= numbers in index.html on every release
   const IS_TV = new URLSearchParams(location.search).get('view') === 'tv';
   const KEY_STATE = 'hw-state-v1', KEY_PUB = 'hw-public-v1';
   const $app = document.getElementById('app');
@@ -14,7 +14,7 @@
   try { chan = new BroadcastChannel('hidden-word'); } catch (e) { /* older browsers */ }
 
   const DEFAULTS = {
-    rounds: 2, maxAttempts: 20, hintSeconds: 180, guessSeconds: 75, threshold: 95, hitRank: 25, showAttempts: true, autoGuess: true,
+    rounds: 2, maxAttempts: 20, hintSeconds: 180, missBonus: 10, guessSeconds: 75, threshold: 95, hitRank: 50, closeBar: 0.5, secondaryBonus: 3, showAttempts: true, autoGuess: true,
     guessPoints: [1, 1, 1], setterPoints: [1, 2, 3], doubleRound2: true,
   };
 
@@ -24,6 +24,7 @@
     document.body.classList.add('host');
     const engine = new HW.Engine(window.HW_DATA, window.HW_SYN, window.HW_REAL);
     if (window.HW_NOUNS) engine.nouns = window.HW_NOUNS;
+    engine.setMeanings(window.HW_MEANINGS);
     const DOUBLE = new Set(window.HW_DOUBLE || []);
     let S = load();
     let history = [];
@@ -43,7 +44,7 @@
       if (!history.length) return;
       S = JSON.parse(history.pop());
       if (S && S.autoGuessAt) S.autoGuessAt = null; // after undo, start guessing by hand
-      if (S && S.settings) engine.setHitRank(S.settings.hitRank);
+      if (S && S.settings) { engine.setHitRank(S.settings.hitRank); engine.setCloseBar(S.settings.closeBar); engine.setSecondaryBonus(S.settings.secondaryBonus); }
       ui.msg = 'Undone.'; ui.msgKind = '';
       save(); publish(); render();
     }
@@ -85,15 +86,15 @@
 
     /* ---------- game actions ---------- */
     function startGame(names, settings) {
-      engine.setHitRank(settings.hitRank);
+      engine.setHitRank(settings.hitRank); engine.setCloseBar(settings.closeBar); engine.setSecondaryBonus(settings.secondaryBonus);
       // Custom words are guaranteed a place, spread across envelopes; the rest are random
       const custom = shuffle((settings.customWords || []).filter(w => engine.has(w))).slice(0, names.length * 5);
       const pool = shuffle(engine.nouns.filter(w => !custom.includes(w)));
       const envs = names.map(() => []);
       custom.forEach((w, i) => envs[i % names.length].push(w));
-      // Every envelope gets at least one double-meaning word (the most interesting to play)
+      // Every envelope gets at least two double-meaning words (the most interesting to play)
       const doubles = shuffle(pool.filter(w => DOUBLE.has(w)));
-      envs.forEach(e => { if (!e.some(w => DOUBLE.has(w)) && e.length < 5 && doubles.length) { const d = doubles.pop(); e.push(d); pool.splice(pool.indexOf(d), 1); } });
+      for (let k = 0; k < 2; k++) envs.forEach(e => { if (e.filter(w => DOUBLE.has(w)).length < 2 && e.length < 5 && doubles.length) { const d = doubles.pop(); e.push(d); pool.splice(pool.indexOf(d), 1); } });
       envs.forEach(e => { while (e.length < 5) e.push(pool.pop()); shuffle(e); });
       commit(() => {
         S = {
@@ -109,7 +110,7 @@
 
     // Practice: the computer is the setter for one turn; everyone else guesses. Teaches the game.
     function startPractice(names, settings) {
-      engine.setHitRank(settings.hitRank);
+      engine.setHitRank(settings.hitRank); engine.setCloseBar(settings.closeBar); engine.setSecondaryBonus(settings.secondaryBonus);
       const word = shuffle(engine.nouns.slice())[0];
       engine.profile(word);
       commit(() => {
@@ -171,7 +172,9 @@
         } else if (stageAttempts().length >= s.settings.maxAttempts) {
           autoHint(s, 'attempts');
         } else {
-          ui.msg = `“${w}” scored ${score}%. Needs ${s.settings.threshold}%. Keep trying.`; ui.msgKind = '';
+          const bonus = s.settings.missBonus ?? 10;
+          if (bonus > 0) { if (s.pausedLeft != null) s.pausedLeft += bonus * 1000; else if (s.endsAt) s.endsAt += bonus * 1000; }
+          ui.msg = `“${w}” scored ${score}%. Needs ${s.settings.threshold}%. Keep trying.${bonus > 0 ? ` (+${bonus}s)` : ''}`; ui.msgKind = '';
         }
       });
     }
@@ -191,7 +194,7 @@
     }
 
     function startGuess() { commit(s => { s.autoGuessAt = null; s.phase = 'guess'; s.endsAt = now() + s.settings.guessSeconds * 1000; s.pausedLeft = null; }); }
-    function toJudge() { commit(s => { s.phase = 'judge'; s.endsAt = null; s.pausedLeft = null; s.guesses = {}; }); ui.focusGuess = 0; }
+    function toJudge() { ui.focusGuess = 0; commit(s => { s.phase = 'judge'; s.endsAt = null; s.pausedLeft = null; s.guesses = {}; }); }
 
     const guessers = () => S.order.length && S.practice
       ? S.players.map((p, i) => i).filter(i => !S.players[i].cpu)
@@ -363,14 +366,16 @@
       const sp = setter();
       switch (S.phase) {
         case 'pick': {
-          if (!ui.envelopeOpen) return `
+          if (!ui.envelopeOpen) return `<div class="center">
             <h2>Pass the laptop to <span class="accent">${esc(sp.name)}</span></h2>
+            <div class="env-host">${envelopeArt(esc(sp.name), 'sealed', 0)}</div>
             <p>Only ${esc(sp.name)} should look at this screen from here on.</p>
-            <button class="big primary" data-act="openEnv" data-primary>I'm ${esc(sp.name)}, open my envelope ${enterKey}</button>`;
+            <button class="big primary" data-act="openEnv" data-primary>I'm ${esc(sp.name)}, open my envelope ${enterKey}</button></div>`;
           const left = sp.envelope.filter(w => !sp.used.includes(w));
-          return `<h2>${esc(sp.name)}, pick your hidden word</h2>
-            <p>Your envelope${S.round > 1 ? ' (words you already used are gone)' : ''}:</p>
-            <div class="envelope">${left.map(w => `<button class="big" data-act="choose" data-w="${esc(w)}">${esc(w)}${DOUBLE.has(w) ? '<span class="dbl">two meanings</span>' : ''}</button>`).join('')}</div>
+          const fresh = ui.envAnimated !== S.round + '-' + S.pos; ui.envAnimated = S.round + '-' + S.pos;
+          return `<div class="center"><h2>${esc(sp.name)}, pick your hidden word</h2>
+            <div class="env-host small">${envelopeArt('', fresh ? 'opening' : 'open', 0)}</div>
+            <div class="cards ${fresh ? 'deal' : ''}">${left.map((w, i) => `<button class="wcard" style="--i:${i};--n:${left.length}" data-act="choose" data-w="${esc(w)}"><span class="w">${esc(w)}</span>${DOUBLE.has(w) ? '<span class="dbl">two meanings</span>' : ''}</button>`).join('')}</div></div>
             ${left.some(w => DOUBLE.has(w)) ? '<p class="small">Words marked <b>two meanings</b> can reach 95% through either meaning: hint at one while everyone chases the other.</p>' : ''}
             <p class="small">Words you don't pick now stay in your envelope for later rounds.</p>`;
         }
@@ -415,19 +420,18 @@
             ${triesView()}`;
         case 'judge': {
           const G = S.guesses || {}, list = guessers();
-          return `${wordBox()}<h2>Reveal the papers</h2>
-            <p class="lead">Type what each person wrote, then Enter. Right answers (including plurals) are marked automatically. Click a mark to change it.</p>
+          return `${wordBox()}<h2>Who got it?</h2>
+            <p class="lead">Tap everyone who wrote the right word, then press Enter. Want the TV to show a guess and its score? Type it in the box (optional).</p>
             <div class="guessrows">${list.map((i, k) => {
-              const g = G[i];
-              const badge = !g ? '<span class="gbadge empty">…</span>'
-                : `<button type="button" class="gbadge ${g.correct ? 'ok' : ''}" data-act="toggleGuess" data-i="${i}">${g.correct ? '✓ correct' : !g.word ? 'no guess' : g.score != null ? g.score.toFixed(1) + '%' : 'not in list'}</button>`;
+              const g = G[i] || {};
+              const info = g.word ? (g.correct ? 'matches' : g.score != null ? g.score.toFixed(1) + '%' : 'not in list') : '';
               return `<form class="guessrow" data-guess="${i}" data-k="${k}" autocomplete="off">
-                <span class="gname">${esc(S.players[i].name)}</span>
-                <input data-ginput="${k}" value="${g ? esc(g.word) : ''}" placeholder="their guess (blank = none)" autocapitalize="off" spellcheck="false">
-                ${badge}</form>`;
+                <button type="button" class="gtoggle ${g.correct ? 'ok' : ''}" data-act="toggleGuess" data-i="${i}">${g.correct ? '✓ ' : ''}${esc(S.players[i].name)}</button>
+                <input data-ginput="${k}" value="${g.word ? esc(g.word) : ''}" placeholder="their guess (optional)" autocapitalize="off" spellcheck="false">
+                <span class="ginfo">${info}</span></form>`;
             }).join('')}</div>
             <p class="small">${S.practice ? 'Practice: no points.' : `Right this stage: +${S.settings.guessPoints[S.stage - 1] * mult()} each. If nobody's right, ${esc(sp.name)} gets +${S.settings.setterPoints[S.stage - 1] * mult()}${S.stage < 3 ? ' and you go to stage ' + (S.stage + 1) : ''}.`}</p>
-            <button class="big primary" data-act="judge" id="confirmBtn">Confirm</button>`;
+            <button class="big primary" data-act="judge" data-primary id="confirmBtn">${Object.values(G).some(g => g.correct) ? 'Confirm' : 'Nobody got it'} ${enterKey}</button>`;
         }
         case 'turnEnd': {
           const lr = S.lastResult;
@@ -451,7 +455,7 @@
 
     function renderSetup() {
       const saved = (() => { try { return JSON.parse(localStorage.getItem('hw-setup')) || {}; } catch (e) { return {}; } })();
-      const st = { ...DEFAULTS, ...(saved.v === 5 ? saved.settings : {}) };
+      const st = { ...DEFAULTS, ...(saved.v === 7 ? saved.settings : {}) };
       $app.innerHTML = `
         <main class="setup">
           <h1>Hidden Word <span class="ver">${VERSION}</span></h1>
@@ -468,9 +472,12 @@
               <label>Rounds <input type="number" id="rounds" min="1" max="4" value="${st.rounds}"></label>
               <label>Tries per stage before auto hint <input type="number" id="maxAttempts" min="1" max="100" value="${st.maxAttempts}"></label>
               <label>Hint time (sec) <input type="number" id="hintSeconds" min="15" max="900" value="${st.hintSeconds}"></label>
+              <label>Seconds added per missed hint <input type="number" id="missBonus" min="0" max="120" value="${st.missBonus}"></label>
               <label>Guess time (sec) <input type="number" id="guessSeconds" min="10" max="600" value="${st.guessSeconds}"></label>
               <label>Score a hint must hit (%) <input type="number" id="threshold" min="50" max="100" value="${st.threshold}"></label>
-              <label>Words that reach 95% (synonyms and plurals don't count) <input type="number" id="hitRank" min="2" max="50" value="${st.hitRank}"></label>
+              <label>Words that reach 95% (synonyms and plurals don't count) <input type="number" id="hitRank" min="2" max="200" value="${st.hitRank}"></label>
+              <label>…or any hint at least this close (0–1, lower = easier) <input type="number" id="closeBar" min="0.2" max="0.9" step="0.05" value="${st.closeBar}"></label>
+              <label>Bonus % for hints at a double word's other meaning <input type="number" id="secondaryBonus" min="0" max="10" step="0.5" value="${st.secondaryBonus}"></label>
               <label class="row"><input type="checkbox" id="showAttempts" ${st.showAttempts ? 'checked' : ''}> Show missed tries on the TV</label>
               <label class="row"><input type="checkbox" id="autoGuess" ${st.autoGuess ? 'checked' : ''}> Start guessing automatically after the hint</label>
               <label>Guesser points, stages 1/2/3 <input id="guessPoints" value="${st.guessPoints.join('/')}"></label>
@@ -499,8 +506,8 @@
         const num = id => Number(document.getElementById(id).value);
         const pts = id => { const a = document.getElementById(id).value.split(/[\/,\s]+/).map(Number).filter(n => !isNaN(n)); return a.length === 3 ? a : null; };
         const settings = {
-          rounds: num('rounds'), maxAttempts: num('maxAttempts'), hintSeconds: num('hintSeconds'), guessSeconds: num('guessSeconds'),
-          threshold: num('threshold'), hitRank: num('hitRank'), showAttempts: document.getElementById('showAttempts').checked, autoGuess: document.getElementById('autoGuess').checked,
+          rounds: num('rounds'), maxAttempts: num('maxAttempts'), missBonus: num('missBonus'), hintSeconds: num('hintSeconds'), guessSeconds: num('guessSeconds'),
+          threshold: num('threshold'), hitRank: num('hitRank'), closeBar: num('closeBar'), secondaryBonus: num('secondaryBonus'), showAttempts: document.getElementById('showAttempts').checked, autoGuess: document.getElementById('autoGuess').checked,
           guessPoints: pts('guessPoints'), setterPoints: pts('setterPoints'),
           doubleRound2: document.getElementById('doubleRound2').checked,
         };
@@ -510,7 +517,7 @@
         if (unknown.length) { m.textContent = `Not in the word list (try a more common spelling or another word): ${unknown.join(', ')}`; return; }
         if (custom.length > names.length * 5) { m.textContent = `Too many custom words: ${names.length} players have room for ${names.length * 5}.`; return; }
         settings.customWords = custom;
-        localStorage.setItem('hw-setup', JSON.stringify({ v: 5, names, settings, custom }));
+        localStorage.setItem('hw-setup', JSON.stringify({ v: 7, names, settings, custom }));
         return { names, settings };
       };
       document.getElementById('setupForm').onsubmit = e => {
@@ -575,8 +582,8 @@
         ui.focusGuess = Number(f.dataset.k) + 1;
         setGuess(Number(f.dataset.guess), f.querySelector('input').value);
       });
-      if (rows.length) {
-        const next = $app.querySelector(`[data-ginput="${ui.focusGuess || 0}"]`);
+      if (rows.length && ui.focusGuess > 0) {
+        const next = $app.querySelector(`[data-ginput="${ui.focusGuess}"]`);
         if (next) next.focus(); else { const c = document.getElementById('confirmBtn'); if (c) c.focus(); }
       }
     }
@@ -589,7 +596,7 @@
       if (b) { e.preventDefault(); b.click(); }
     });
 
-    if (S && S.settings) engine.setHitRank(S.settings.hitRank);
+    if (S && S.settings) { engine.setHitRank(S.settings.hitRank); engine.setCloseBar(S.settings.closeBar); engine.setSecondaryBonus(S.settings.secondaryBonus); }
     if (S && S.phase !== 'setup' && S.word) engine.profile(S.word);
     render(); publish();
   }
@@ -600,7 +607,7 @@
     let P = null, audio = null, lastBeep = -1, lastPhase = null;
     try { P = JSON.parse(localStorage.getItem(KEY_PUB)); } catch (e) { }
 
-    const recv = pub => { if (!pub || (P && pub.sent && P.sent && pub.sent < P.sent)) return; const prev = P; P = pub; onChange(prev); render(); };
+    const recv = pub => { if (!pub || (P && pub.sent && P.sent && pub.sent <= P.sent)) return; /* same update can arrive 3 times */ const prev = P; P = pub; onChange(prev); render(); };
     if (chan) { chan.onmessage = ev => { if (ev.data && ev.data.phase) recv(ev.data); }; chan.postMessage('hello'); }
     window.addEventListener('message', ev => { if (ev.data && ev.data.hw) recv(ev.data.hw); });
     window.addEventListener('storage', ev => { if (ev.key === KEY_PUB && ev.newValue) recv(JSON.parse(ev.newValue)); });
@@ -610,7 +617,12 @@
       if (!prev || !P) return;
       if (P.hints && prev.hints && P.hints.length > prev.hints.length) sound(P.hints[P.hints.length - 1].auto ? 'alarm' : 'ding');
       else if (P.phase === 'hints' && P.attemptCount > (prev.attemptCount || 0)) sound('miss');
-      if (P.phase !== prev.phase && P.phase === 'turnEnd') sound('fanfare');
+      if (P.phase !== prev.phase && P.phase === 'turnEnd') {
+        sound('fanfare');
+        const lr = P.lastResult || {};
+        setTimeout(() => confetti(lr.type === 'guessed' ? ['#3ecf8e', '#ecebf2', '#e9b949'] : ['#e9b949', '#e5383b', '#ecebf2']), 900);
+      }
+      if (P.phase !== prev.phase && P.phase === 'gameOver' && !P.practice) { sound('fanfare'); confetti(['#e9b949', '#e5383b', '#3ecf8e', '#ecebf2'], 300); }
     }
 
     function sound(kind) {
@@ -669,6 +681,7 @@
         </main>`;
       bindTV();
       fitStage();
+      countUp();
     }
 
     function hintsView() {
@@ -699,14 +712,34 @@
         <div class="trycount">TRY <b>${Math.min(n + 1, max)}</b> / ${max}</div><div class="dots">${dots}</div></div>`;
     }
 
+    // Animations play once per moment, even though the TV redraws on every update
+    const played = new Set();
+    function once(key) { if (played.has(key)) return false; played.add(key); return true; }
+
+    // A card that flips over to show a word (and counts its score up)
+    function flipCard(key, word, score, cls) {
+      const anim = once(key);
+      return `<div class="flipcard ${cls || ''} ${anim ? 'flip' : 'shown'}"><div class="fc-inner">
+        <div class="fc-back"><span>?</span></div>
+        <div class="fc-front"><span class="fw">${word}</span>${score != null ? `<span class="fs" ${anim ? `data-count="${score}"` : ''}>${score.toFixed(1)}%</span>` : ''}</div>
+      </div></div>`;
+    }
+    function countUp() {
+      document.querySelectorAll('[data-count]').forEach(el => {
+        const to = Number(el.dataset.count), t0 = performance.now() + 700;
+        el.removeAttribute('data-count'); el.textContent = '0.0%';
+        (function step(t) { const k = Math.min(1, Math.max(0, (t - t0) / 900)); el.textContent = (to * (1 - Math.pow(1 - k, 3))).toFixed(1) + '%'; if (k < 1) requestAnimationFrame(step); })(performance.now());
+      });
+    }
+
     // Guesses typed in at the reveal, with their scores
     function guessesView() {
       if (!P.guesses || !P.guesses.length) return '';
       return `<div class="tv-hintgroup"><div class="grouplabel">GUESSES</div>${P.guesses.map(g => `
         <div class="tv-hint guess ${g.correct ? 'right' : ''}">
-          <span class="hw"><span class="who">${esc(g.name)}</span> ${g.word ? esc(g.word) : '<i>no guess</i>'}</span>
+          <span class="hw"><span class="who">${esc(g.name)}</span> ${g.word ? esc(g.word) : g.correct ? 'got it!' : '<i>no guess</i>'}</span>
           <span class="bar"><span style="width:${g.correct ? 100 : g.score || 0}%"></span></span>
-          <span class="pct">${g.correct ? '✓' : g.score != null ? g.score.toFixed(1) + '%' : '–'}</span>
+          <span class="pct">${g.correct ? '✓' : g.score != null ? g.score.toFixed(1) + '%' : ''}</span>
           <span class="tag ${g.correct ? 'ok' : ''}">${g.correct ? 'CORRECT' : ''}</span></div>`).join('')}</div>`;
     }
 
@@ -742,9 +775,12 @@
     function stageView(sp) {
       const lr = P.lastResult;
       switch (P.phase) {
-        case 'pick': return `<div class="tv-center"><div class="big-msg">${esc(sp.name)}</div><p>is choosing a hidden word…</p></div>`;
+        case 'pick': return `<div class="tv-center env-stage"><div class="env-tv">${envelopeArt(esc(sp.name) + "'s envelope", 'opening loop', 5)}</div>
+            <p><b>${esc(sp.name)}</b> is choosing a hidden word…</p></div>`;
         case 'ready': return `${lr && lr.type === 'survived' ? `<div class="tv-banner good">Nobody got it! ${P.practice ? 'Here comes a closer hint' : `${esc(lr.name)} survives stage ${lr.stage} · +${lr.pts}`}</div>` : ''}
-          <div class="tv-center small-top"><p class="eyebrow">STAGE ${P.stage} OF 3</p><div class="big-msg">${P.practice ? "Get ready for the computer's hint" : 'Get ready for hints'}</div></div>${P.hints.length ? hintsView() : ''}`;
+          ${P.stage === 1 && !P.hints.length ? `<div class="tv-center small-top"><div class="locked ${once('lock-' + P.round + '-' + P.pos) ? 'anim' : ''}"><div class="lcard">?</div><div class="lock">🔒</div></div>
+            <p class="eyebrow">WORD LOCKED IN</p><div class="big-msg">${P.practice ? "Get ready for the computer's hint" : 'Get ready for hints'}</div></div>`
+          : `<div class="tv-center small-top"><p class="eyebrow">STAGE ${P.stage} OF 3</p><div class="big-msg">${P.practice ? "Get ready for the computer's hint" : 'Get ready for hints'}</div></div>`}${P.hints.length ? hintsView() : ''}`;
         case 'hints': {
           return `${attemptsView()}${hintsView()}`;
         }
@@ -753,14 +789,15 @@
           const n = P.attemptCount;
           const why = P.practice ? "The computer's hint" : P.endReason === 'hit' ? `New hint, found in ${n} ${n === 1 ? 'try' : 'tries'}` :
             { attempts: 'Out of tries! The game reveals the closest word', time: 'Out of time! The game reveals the closest word', giveUp: 'The setter gave up! The game reveals the closest word' }[P.endReason];
+          const fk = 'hint-' + P.round + '-' + P.pos + '-' + P.stage;
           return `<div class="tv-banner ${P.endReason === 'hit' ? 'gold' : 'bad'}">${why}</div>
-            <div class="newhint">${esc(h.word)}</div>${hintsView()}`;
+            ${flipCard(fk, esc(h.word), h.score, h.auto ? 'bad' : 'gold')}${hintsView()}`;
         }
         case 'guess': return `<div class="tv-guess"><div class="big-msg pulse">WRITE YOUR GUESS</div><p>${P.practice ? 'Everyone' : `Everyone except ${esc(sp.name)}`} · on paper · in secret</p></div>${hintsView()}`;
         case 'judge': return `<div class="tv-guess"><div class="big-msg">PENS DOWN</div><p>Reveal your papers!</p></div>${guessesView()}${hintsView()}`;
         case 'turnEnd': return `<div class="tv-reveal">
             <p class="eyebrow">THE HIDDEN WORD WAS</p>
-            <div class="reveal-word">${esc(P.word)}</div>
+            ${flipCard('reveal-' + P.round + '-' + P.pos, esc(P.word), null, 'red big')}
             <div class="tv-banner ${lr.type === 'guessed' ? 'good' : 'gold'}">${lr.type === 'guessed'
               ? `${lr.names.map(esc).join(', ')} got it in stage ${lr.stage} · +${lr.pts}${lr.names.length > 1 ? ' each' : ''}`
               : P.practice ? 'Nobody got it: the computer wins this one' : `${esc(lr.name)} survived all 3 stages · +${lr.pts}`}</div>
@@ -800,6 +837,38 @@
   }
 
   /* ============================== utils ============================== */
+  // A paper envelope drawn in CSS. state: 'sealed' | 'opening' | 'open'
+  function envelopeArt(label, state, cards) {
+    return `<div class="env ${state}">
+      <div class="env-back"></div>
+      ${Array.from({ length: cards || 0 }, (_, i) => `<div class="env-card" style="--i:${i}"></div>`).join('')}
+      <div class="env-front"><span>${label}</span></div>
+      <div class="env-flap"></div>
+    </div>`;
+  }
+
+  // Confetti burst on a full-screen canvas
+  function confetti(colors, n) {
+    const c = document.createElement('canvas');
+    c.className = 'confetti';
+    c.width = innerWidth; c.height = innerHeight;
+    document.body.appendChild(c);
+    const g = c.getContext('2d'), P = [];
+    for (let i = 0; i < (n || 180); i++) P.push({ x: innerWidth * (0.2 + Math.random() * 0.6), y: innerHeight * 0.35, vx: (Math.random() - 0.5) * 18, vy: -8 - Math.random() * 14,
+      r: 5 + Math.random() * 7, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4, col: colors[i % colors.length] });
+    const t0 = performance.now();
+    (function frame(t) {
+      const dt = 1, age = t - t0;
+      g.clearRect(0, 0, c.width, c.height);
+      for (const p of P) {
+        p.vy += 0.45 * dt; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.globalAlpha = Math.max(0, 1 - age / 3200);
+        g.fillStyle = p.col; g.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); g.restore();
+      }
+      if (age < 3200) requestAnimationFrame(frame); else c.remove();
+    })(t0);
+  }
+
   function fmt(ms) { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 

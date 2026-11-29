@@ -219,3 +219,77 @@ kbd { font: inherit; font-size: .75em; opacity: .75; border: 1px solid rgba(255,
 .rules li b { color: var(--text); }
 .rules li { color: #cfcdd9; }
 .dbl { display: block; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); font-weight: 600; margin-top: 2px; }
+/* v14 judge: tap names */
+.guessrow { grid-template-columns: 180px 1fr 100px; }
+.gtoggle { font-size: 1.15rem; font-weight: 600; padding: 12px 10px; text-align: left; }
+.gtoggle.ok { background: rgba(62,207,142,.18); border-color: var(--green); color: var(--green); }
+.guessrow input { font-size: 1rem; opacity: .9; }
+.ginfo { color: var(--muted); font-size: .95rem; }
+
+/* ---------- v14 visuals ---------- */
+.center { text-align: center; }
+.center .lead, .center p { margin-left: auto; margin-right: auto; }
+/* envelope */
+.env { position: relative; width: 300px; height: 190px; margin: 0 auto; perspective: 900px; }
+.env-back { position: absolute; inset: 0; background: #6b1416; border-radius: 10px; }
+.env-front { position: absolute; inset: 0; border-radius: 10px; background: linear-gradient(160deg, #a3201f, #7d1718);
+  clip-path: polygon(0 18%, 50% 62%, 100% 18%, 100% 100%, 0 100%); z-index: 3; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14%; }
+.env-front span { font-weight: 800; letter-spacing: .06em; color: #f3d9a4; font-size: 1.05rem; text-shadow: 0 1px 0 rgba(0,0,0,.4); }
+.env-flap { position: absolute; left: 0; right: 0; top: 0; height: 62%; background: linear-gradient(180deg, #b72524, #8e1a1a); clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top; z-index: 4; border-radius: 10px 10px 0 0; }
+.env-flap::after { content: ''; position: absolute; left: 50%; top: 58%; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f0c75e, #b98a1f); box-shadow: 0 2px 4px rgba(0,0,0,.4); }
+.env.open .env-flap, .env.opening .env-flap { transform: rotateX(180deg); z-index: 1; }
+.env.opening .env-flap { animation: flapOpen .7s ease-in-out both; }
+@keyframes flapOpen { 0% { transform: rotateX(0); z-index: 4; } 49% { z-index: 4; } 50% { z-index: 1; } 100% { transform: rotateX(180deg); z-index: 1; } }
+.env-card { position: absolute; left: 18%; right: 18%; top: 22%; height: 52%; border-radius: 8px; background: #f4efe3; border: 1px solid #d8cfb8; z-index: 2;
+  box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.env.opening .env-card { animation: cardPeek 1s ease-out .6s both; }
+.env.loop .env-card { animation: cardPeek 1s ease-out .6s both, cardBob 2.4s ease-in-out 1.6s infinite; }
+@keyframes cardPeek { from { transform: translateY(0); } to { transform: translateY(calc(-30% - var(--i) * 4%)) rotate(calc((var(--i) - 2) * 4deg)); } }
+@keyframes cardBob { 0%, 100% { transform: translateY(calc(-30% - var(--i) * 4%)) rotate(calc((var(--i) - 2) * 4deg)); } 50% { transform: translateY(calc(-36% - var(--i) * 4%)) rotate(calc((var(--i) - 2) * 5deg)); } }
+.env-host { margin: 18px auto 22px; }
+.env-host.small { margin-top: 100px; }
+.env-host.small .env { width: 200px; height: 126px; }
+.env-host.small .env-front span { display: none; }
+/* word cards dealt from the envelope */
+.cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: -10px 0 18px; }
+.wcard { width: 150px; min-height: 108px; border-radius: 12px; background: #f4efe3; color: #1a1a1f; border: 1px solid #d8cfb8; box-shadow: 0 6px 18px rgba(0,0,0,.45);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; transition: transform .15s; }
+.wcard .w { font-size: 1.35rem; font-weight: 800; }
+.wcard .dbl { color: #a3201f; }
+.wcard:hover { transform: translateY(-6px) rotate(-1deg); border-color: var(--red); }
+.cards.deal .wcard { animation: deal .55s cubic-bezier(.2,1.3,.4,1) both; animation-delay: calc(.55s + var(--i) * .12s); }
+@keyframes deal { from { opacity: 0; transform: translateY(-120px) scale(.5) rotate(calc((var(--i) - 2) * 12deg)); } }
+/* TV envelope */
+.env-stage { padding-top: 9.5em; }
+.env-tv .env { width: 22em; height: 14em; }
+.env-tv .env-front span { font-size: 1.3em; }
+.env-tv + p { font-size: 1.5em; margin-top: 2.5em; }
+/* locked-in card */
+.locked { position: relative; width: 7em; height: 9.5em; margin: 0 auto 1.5em; }
+.lcard { position: absolute; inset: 0; border-radius: .6em; background: repeating-linear-gradient(45deg, #7d1718 0 10px, #8e1a1a 10px 20px); border: 3px solid #f3d9a4;
+  display: grid; place-items: center; font-size: 3.5em; font-weight: 900; color: #f3d9a4; }
+.lock { position: absolute; right: -.6em; bottom: -.6em; font-size: 2.6em; }
+.locked.anim .lcard { animation: dropIn .6s cubic-bezier(.2,1.4,.4,1) both; }
+.locked.anim .lock { animation: lockIn .4s ease-out .55s both; }
+@keyframes dropIn { from { transform: translateY(-60vh) rotate(-20deg); } }
+@keyframes lockIn { from { transform: scale(3); opacity: 0; } }
+/* flip card */
+.flipcard { perspective: 1200px; margin: .2em auto 1em; width: fit-content; min-width: 10em; }
+.fc-inner { position: relative; transform-style: preserve-3d; }
+.fc-back, .fc-front { backface-visibility: hidden; border-radius: .5em; }
+.fc-back { position: absolute; inset: 0; display: grid; place-items: center; background: repeating-linear-gradient(45deg, #7d1718 0 10px, #8e1a1a 10px 20px); border: 3px solid #f3d9a4;
+  color: #f3d9a4; font-size: 3em; font-weight: 900; }
+.fc-front { transform: rotateY(180deg); background: #f4efe3; color: #16161b; padding: .25em .9em .35em; display: flex; align-items: baseline; gap: .5em; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.fc-inner { transform: rotateY(180deg); }
+.flipcard.flip .fc-inner { animation: flip 1s cubic-bezier(.4,0,.2,1) .15s both; }
+@keyframes flip { from { transform: rotateY(0); } 45% { transform: rotateY(0) scale(1.08); } to { transform: rotateY(180deg); } }
+.fc-front .fw { font-size: 3.4em; font-weight: 900; text-transform: uppercase; letter-spacing: .03em; }
+.fc-front .fs { font-size: 1.6em; font-weight: 800; color: #6b6878; font-variant-numeric: tabular-nums; }
+.flipcard.gold .fc-front { border: 3px solid var(--gold); }
+.flipcard.bad .fc-front { border: 3px solid var(--red); }
+.flipcard.red .fc-front .fw { color: #a3201f; }
+.flipcard.big .fc-front .fw { font-size: 5em; }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+.tv-hint.guess.right { animation: rightPop .5s ease-out; }
+@keyframes rightPop { 40% { transform: scale(1.03); } }
