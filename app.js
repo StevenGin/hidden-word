@@ -4,7 +4,7 @@
  * Windows sync via BroadcastChannel + postMessage + localStorage (works from file:// and https). */
 (function () {
   'use strict';
-  const VERSION = 'v10';  // bump with the ?v= numbers in index.html on every release
+  const VERSION = 'v11';  // bump with the ?v= numbers in index.html on every release
   const IS_TV = new URLSearchParams(location.search).get('view') === 'tv';
   const KEY_STATE = 'hw-state-v1', KEY_PUB = 'hw-public-v1';
   const $app = document.getElementById('app');
@@ -14,7 +14,7 @@
   try { chan = new BroadcastChannel('hidden-word'); } catch (e) { /* older browsers */ }
 
   const DEFAULTS = {
-    rounds: 2, maxAttempts: 20, hintSeconds: 180, guessSeconds: 75, threshold: 95, hitRank: 25, showAttempts: true,
+    rounds: 2, maxAttempts: 20, hintSeconds: 180, guessSeconds: 75, threshold: 95, hitRank: 25, showAttempts: true, autoGuess: true,
     guessPoints: [1, 1, 1], setterPoints: [1, 2, 3], doubleRound2: true,
   };
 
@@ -40,6 +40,7 @@
     function undo() {
       if (!history.length) return;
       S = JSON.parse(history.pop());
+      if (S && S.autoGuessAt) S.autoGuessAt = null; // after undo, start guessing by hand
       if (S && S.settings) engine.setHitRank(S.settings.hitRank);
       ui.msg = 'Undone.'; ui.msgKind = '';
       save(); publish(); render();
@@ -133,6 +134,7 @@
     function revealHint(s, hint, reason) {
       s.hints.push(hint);
       s.phase = 'hintsDone'; s.endsAt = null; s.pausedLeft = null; s.endReason = reason;
+      s.autoGuessAt = s.settings.autoGuess !== false ? now() + 4000 : null;
     }
 
     // Setter failed: the game reveals the closest word to the hidden word that hasn't been revealed yet.
@@ -143,7 +145,7 @@
       revealHint(s, { word: w, score: engine.score(s.word, w), stage: s.stage, auto: true }, reason);
     }
 
-    function startGuess() { commit(s => { s.phase = 'guess'; s.endsAt = now() + s.settings.guessSeconds * 1000; s.pausedLeft = null; }); ui.checked = {}; ui.checkMsg = ''; }
+    function startGuess() { commit(s => { s.autoGuessAt = null; s.phase = 'guess'; s.endsAt = now() + s.settings.guessSeconds * 1000; s.pausedLeft = null; }); ui.checked = {}; ui.checkMsg = ''; }
     function toJudge() { commit(s => { s.phase = 'judge'; s.endsAt = null; s.pausedLeft = null; }); }
 
     function judge() {
@@ -191,6 +193,12 @@
     function adjust(i, d) { commit(s => { s.players[i].score += d; }); }
 
     function tick() {
+      if (S && S.phase === 'hintsDone' && S.autoGuessAt) {
+        if (now() >= S.autoGuessAt) return startGuess();
+        const el = document.getElementById('autoTimer');
+        if (el) el.textContent = Math.ceil((S.autoGuessAt - now()) / 1000);
+        return;
+      }
       if (!S || S.pausedLeft != null || !S.endsAt) return;
       if (now() >= S.endsAt) {
         if (S.phase === 'hints') commit(s => autoHint(s, 'time'));
@@ -206,39 +214,45 @@
     function render() {
       if (!S || S.phase === 'setup') return renderSetup();
       const sp = setter();
-      const timerHtml = (S.phase === 'hints' || S.phase === 'guess')
-        ? `<div class="timerbox"><span id="timer" class="timer ${S.pausedLeft != null ? 'paused' : ''}">${fmt(timeLeft())}</span>
-           <button data-act="pause">${S.pausedLeft != null ? 'Resume' : 'Pause'}</button><button data-act="add30">+30s</button></div>` : '';
+      const timed = S.phase === 'hints' || S.phase === 'guess';
+      const inTurn = ['ready', 'hints', 'hintsDone', 'guess', 'judge'].includes(S.phase);
       $app.innerHTML = `
         <header class="topbar">
-          <div><b>Hidden Word</b> · Round ${S.round}/${S.settings.rounds}${mult() > 1 ? ' (double points)' : ''} · Setter: <b>${esc(sp.name)}</b>${['ready', 'hints', 'hintsDone', 'guess', 'judge'].includes(S.phase) ? ` · Stage ${S.stage}/3` : ''}</div>
+          <div class="status">Round ${S.round}/${S.settings.rounds}${mult() > 1 ? ' <span class="x2">×2</span>' : ''}${inTurn ? ` · Stage ${S.stage}/3` : ''} · Setter <b class="accent">${esc(sp.name)}</b></div>
           <div class="tools">
-            <button data-act="tv" class="primary-outline">Open TV window</button>
+            ${timed ? `<span id="timer" class="timer ${S.pausedLeft != null ? 'paused' : ''}">${fmt(timeLeft())}</span>
+              <button data-act="pause" title="Pause / resume">${S.pausedLeft != null ? '▶' : '❚❚'}</button><button data-act="add30">+30s</button><span class="sep"></span>` : ''}
+            <button data-act="scores" class="${ui.showScores ? 'on' : ''}">Scores</button>
+            <button data-act="tv">TV window</button>
             <button data-act="undo" ${history.length ? '' : 'disabled'}>Undo</button>
-            <button data-act="reset" class="danger">End game</button>
+            <button data-act="reset" class="danger">End</button>
           </div>
         </header>
-        <main class="hostmain">
-          <section class="panel">${timerHtml}${phasePanel()}</section>
-          <aside class="side">
-            <h3>Scores</h3>
-            <ol class="scorelist">${S.order.map(i => {
-              const p = S.players[i];
-              return `<li class="${i === S.order[S.pos] ? 'is-setter' : ''}"><span>${esc(p.name)}</span>
-                <span class="adj"><button data-act="adj" data-i="${i}" data-d="-1">−</button><b>${p.score}</b><button data-act="adj" data-i="${i}" data-d="1">+</button></span></li>`;
-            }).join('')}</ol>
-            <p class="small">Listed in setter order. ± fixes mistakes.</p>
-            ${S.hints.length ? `<h3>Revealed hints</h3>${hintTable(S.hints)}` : ''}
-          </aside>
-        </main>`;
+        ${ui.showScores ? `<div class="drawer"><ol class="scorelist">${S.order.map(i => {
+          const p = S.players[i];
+          return `<li class="${i === S.order[S.pos] ? 'is-setter' : ''}"><span>${esc(p.name)}</span>
+            <span class="adj"><button data-act="adj" data-i="${i}" data-d="-1">−</button><b>${p.score}</b><button data-act="adj" data-i="${i}" data-d="1">+</button></span></li>`;
+        }).join('')}</ol><p class="small">In setter order. Use ± to fix mistakes.</p></div>` : ''}
+        <main class="hostsolo"><section class="panel">${phasePanel()}</section></main>`;
       bind();
     }
 
     function wordBox() {
-      return `<div class="wordbox">Hidden word:
+      return `<div class="wordbox"><span class="lbl">Your word</span>
         <span class="hidden-word ${ui.peek ? '' : 'blur'}">${esc(S.word)}</span>
-        <button data-act="peek">${ui.peek ? 'Hide' : 'Show'}</button></div>`;
+        <button data-act="peek" class="ghost">${ui.peek ? 'Hide' : 'Show'}</button></div>`;
     }
+
+    // Compact list of this turn's tries (same information the TV shows)
+    function triesView() {
+      const hits = new Set(S.hints.map(h => h.word));
+      const items = S.hints.map(h => `<span class="chip ${h.auto ? 'auto' : 'hit'}">${esc(h.word)} <b>${h.score.toFixed(1)}</b>${h.auto ? ' auto' : ''}</span>`)
+        .concat(S.attempts.filter(a => !hits.has(a.word)).slice().reverse()
+          .map(a => `<span class="chip ${a.stage === S.stage && S.phase === 'hints' ? 'fresh' : ''}">${esc(a.word)} <b>${a.score.toFixed(1)}</b></span>`));
+      return items.length ? `<div class="chips">${items.join('')}</div>` : '';
+    }
+
+    const enterKey = '<kbd>Enter</kbd>';
 
     function phasePanel() {
       const sp = setter();
@@ -247,7 +261,7 @@
           if (!ui.envelopeOpen) return `
             <h2>Pass the laptop to <span class="accent">${esc(sp.name)}</span></h2>
             <p>Only ${esc(sp.name)} should look at this screen from here on.</p>
-            <button class="big primary" data-act="openEnv">I'm ${esc(sp.name)}, open my envelope</button>`;
+            <button class="big primary" data-act="openEnv" data-primary>I'm ${esc(sp.name)}, open my envelope ${enterKey}</button>`;
           const left = sp.envelope.filter(w => !sp.used.includes(w));
           return `<h2>${esc(sp.name)}, pick your hidden word</h2>
             <p>Your envelope${S.round > 1 ? ' (words you already used are gone)' : ''}:</p>
@@ -256,39 +270,38 @@
         }
         case 'ready': {
           const lr = S.lastResult;
-          return `${lr && lr.type === 'survived' ? `<div class="banner good">Nobody got it. ${esc(lr.name)} survives stage ${lr.stage} (+${lr.pts}).</div>` : ''}
+          return `${lr && lr.type === 'survived' ? `<div class="banner good">Nobody got it: ${esc(lr.name)} +${lr.pts}</div>` : ''}
             ${wordBox()}
-            <h2>Stage ${S.stage}: hints</h2>
-            <p>Keep typing one-word hints until one scores <b>${S.settings.threshold}%+</b>. Only that hint goes on the TV.
-            Find one that's close by the AI's measure but hard for people to crack.
-            You get <b>${S.settings.maxAttempts}</b> tries and <b>${S.settings.hintSeconds}s</b>. If you run out, the game reveals the closest word to yours, which gives a lot away.
-            ${(S.settings.showAttempts !== false) ? 'Careful: every miss is shown on the TV with its score, so misses give information away too.' : 'Your misses stay private, but everyone sees how many tries you took.'}</p>
-            <button class="big primary" data-act="startHints">Start stage ${S.stage} hints</button>`;
+            <h2>Stage ${S.stage} of 3</h2>
+            <p class="lead">Type hints until one scores <b>${S.settings.threshold}%+</b>. ${S.settings.maxAttempts} tries, ${fmt(S.settings.hintSeconds * 1000)}.
+            ${(S.settings.showAttempts !== false) ? 'Every miss shows on the TV.' : 'Misses stay private.'}</p>
+            <button class="big primary" data-act="startHints" data-primary>Start stage ${S.stage} ${enterKey}</button>
+            ${triesView()}`;
         }
         case 'hints': {
           const n = stageAttempts().length;
-          const tries = stageAttempts().slice().reverse();
           return `${wordBox()}
-            <h2>Stage ${S.stage}: try ${n + 1} of ${S.settings.maxAttempts}</h2>
-            <form id="hintForm" class="hintform" autocomplete="off">
-              <input id="hint" placeholder="Type a hint word, then Enter" autocapitalize="off" spellcheck="false">
-              <button class="primary">Submit</button>
+            <div class="trycount">Try <b>${n + 1}</b> / ${S.settings.maxAttempts}</div>
+            <form id="hintForm" class="hintform big" autocomplete="off">
+              <input id="hint" placeholder="Type a hint, press Enter" autocapitalize="off" spellcheck="false">
             </form>
-            <div class="msg ${ui.msgKind}">${esc(ui.msg)}</div>
-            ${tries.length ? `<h3 class="small">Your tries this stage${(S.settings.showAttempts !== false) ? ' (shown on TV)' : ' (private)'}</h3>${hintTable(tries)}` : ''}
-            <button data-act="giveUp">Give up (auto hint)</button>`;
+            <div class="msg big ${ui.msgKind}">${esc(ui.msg)}</div>
+            ${triesView()}
+            <p><button data-act="giveUp" class="ghost">Give up (the game picks the closest word)</button></p>`;
         }
         case 'hintsDone': {
           const c = S.hints[S.hints.length - 1];
-          const why = { hit: `Hit in ${stageAttempts().length} ${stageAttempts().length === 1 ? 'try' : 'tries'}.`, attempts: 'Out of tries, so the game picked a hint.', time: 'Out of time, so the game picked a hint.', giveUp: 'You gave up, so the game picked a hint.' }[S.endReason] || '';
-          return `${wordBox()}<h2>Stage ${S.stage} hint: <span class="accent">${esc(c.word)}</span> (${c.score}%)</h2>
-            <p>${why}</p>
-            <button class="big primary" data-act="startGuess">Start guessing (${S.settings.guessSeconds}s)</button>`;
+          const n = stageAttempts().length;
+          const why = { hit: `Found in ${n} ${n === 1 ? 'try' : 'tries'}`, attempts: 'Out of tries: the game picked this', time: 'Out of time: the game picked this', giveUp: 'The game picked this' }[S.endReason] || '';
+          return `<p class="eyebrow-host">${why}</p>
+            <div class="bigword ${c.auto ? 'bad' : ''}">${esc(c.word)} <span>${c.score}%</span></div>
+            <button class="big primary" data-act="startGuess" data-primary>${S.autoGuessAt ? `Guessing starts in <span id="autoTimer">${Math.max(1, Math.ceil((S.autoGuessAt - now()) / 1000))}</span>… start now` : 'Start guessing'} ${enterKey}</button>
+            ${triesView()}`;
         }
         case 'guess':
-          return `<h2>Everyone else: write a guess on paper</h2>
-            <p>The timer is on the TV. When time runs out you'll mark who got it.</p>
-            <button data-act="judgeNow">Everyone's done, reveal guesses now</button>`;
+          return `<h2>Guessing: everyone else writes on paper</h2>
+            <button class="big" data-act="judgeNow" data-primary>Everyone's done ${enterKey}</button>
+            ${triesView()}`;
         case 'judge': {
           const guessers = S.order.filter(i => i !== S.order[S.pos]);
           return `${wordBox()}<h2>Reveal the papers. Who wrote the hidden word?</h2>
@@ -296,7 +309,7 @@
             <form id="checkForm" class="hintform" autocomplete="off"><input id="checkIn" placeholder="Not sure? Type a guess to check it" autocapitalize="off" spellcheck="false"><button>Check</button></form>
             <div class="msg">${ui.checkMsg}</div>
             <p class="small">Correct guess this stage: +${S.settings.guessPoints[S.stage - 1] * mult()} each. If nobody gets it, ${esc(sp.name)} gets +${S.settings.setterPoints[S.stage - 1] * mult()}${S.stage < 3 ? ' and you go to stage ' + (S.stage + 1) : ''}.</p>
-            <button class="big primary" data-act="judge">Confirm</button>`;
+            <button class="big primary" data-act="judge" data-primary>Confirm ${enterKey}</button>`;
         }
         case 'turnEnd': {
           const lr = S.lastResult;
@@ -304,7 +317,7 @@
           const next = S.pos + 1 < S.order.length ? S.players[S.order[S.pos + 1]].name : S.players[S.order[0]].name;
           return `<h2>The word was <span class="accent">${esc(S.word)}</span></h2>
             <p>${lr.type === 'guessed' ? `${lr.names.map(esc).join(', ')} got it in stage ${lr.stage} (+${lr.pts} each).` : `${esc(lr.name)} survived all 3 stages!`}</p>
-            <button class="big primary" data-act="next">${isLast ? 'Show final results' : `Next turn: ${esc(next)}${S.pos + 1 >= S.order.length ? ` (round ${S.round + 1})` : ''}`}</button>`;
+            <button class="big primary" data-act="next" data-primary>${isLast ? 'Show final results' : `Next turn: ${esc(next)}${S.pos + 1 >= S.order.length ? ` (round ${S.round + 1})` : ''}`} ${enterKey}</button>`;
         }
         case 'gameOver': {
           const ranked = S.players.slice().sort((a, b) => b.score - a.score);
@@ -317,7 +330,7 @@
 
     function renderSetup() {
       const saved = (() => { try { return JSON.parse(localStorage.getItem('hw-setup')) || {}; } catch (e) { return {}; } })();
-      const st = { ...DEFAULTS, ...(saved.v === 4 ? saved.settings : {}) };
+      const st = { ...DEFAULTS, ...(saved.v === 5 ? saved.settings : {}) };
       $app.innerHTML = `
         <main class="setup">
           <h1>Hidden Word <span class="ver">${VERSION}</span></h1>
@@ -335,6 +348,7 @@
               <label>Score a hint must hit (%) <input type="number" id="threshold" min="50" max="100" value="${st.threshold}"></label>
               <label>Words that reach 95% (synonyms and plurals don't count) <input type="number" id="hitRank" min="2" max="50" value="${st.hitRank}"></label>
               <label class="row"><input type="checkbox" id="showAttempts" ${st.showAttempts ? 'checked' : ''}> Show missed tries on the TV</label>
+              <label class="row"><input type="checkbox" id="autoGuess" ${st.autoGuess ? 'checked' : ''}> Start guessing automatically after the hint</label>
               <label>Guesser points, stages 1/2/3 <input id="guessPoints" value="${st.guessPoints.join('/')}"></label>
               <label>Setter points, stages 1/2/3 <input id="setterPoints" value="${st.setterPoints.join('/')}"></label>
               <label class="row"><input type="checkbox" id="doubleRound2" ${st.doubleRound2 ? 'checked' : ''}> Double points after round 1</label>
@@ -359,12 +373,12 @@
         const pts = id => { const a = document.getElementById(id).value.split(/[\/,\s]+/).map(Number).filter(n => !isNaN(n)); return a.length === 3 ? a : null; };
         const settings = {
           rounds: num('rounds'), maxAttempts: num('maxAttempts'), hintSeconds: num('hintSeconds'), guessSeconds: num('guessSeconds'),
-          threshold: num('threshold'), hitRank: num('hitRank'), showAttempts: document.getElementById('showAttempts').checked,
+          threshold: num('threshold'), hitRank: num('hitRank'), showAttempts: document.getElementById('showAttempts').checked, autoGuess: document.getElementById('autoGuess').checked,
           guessPoints: pts('guessPoints'), setterPoints: pts('setterPoints'),
           doubleRound2: document.getElementById('doubleRound2').checked,
         };
         if (!settings.guessPoints || !settings.setterPoints) { m.textContent = 'Points need three numbers, like 1/2/3.'; return; }
-        localStorage.setItem('hw-setup', JSON.stringify({ v: 4, names, settings }));
+        localStorage.setItem('hw-setup', JSON.stringify({ v: 5, names, settings }));
         startGame(names, settings);
       };
       document.getElementById('tryForm').onsubmit = e => {
@@ -383,6 +397,7 @@
         const d = b.dataset;
         switch (d.act) {
           case 'tv': return openTV();
+          case 'scores': ui.showScores = !ui.showScores; return render();
           case 'undo': return undo();
           case 'reset':
             if (confirm('End this game and go back to setup? (Undo can bring it back.)')) commit(() => { S = { phase: 'setup' }; });
@@ -421,6 +436,14 @@
         render();
       };
     }
+
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.repeat) return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON')) return;
+      const b = document.querySelector('[data-primary]');
+      if (b) { e.preventDefault(); b.click(); }
+    });
 
     if (S && S.settings) engine.setHitRank(S.settings.hitRank);
     if (S && S.phase !== 'setup' && S.word) engine.profile(S.word);

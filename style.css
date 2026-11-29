@@ -161,3 +161,34 @@ body.tv { overflow: hidden; height: 100vh; font-size: 1.6vw; background: radial-
 .tv-reveal .eyebrow { margin-bottom: .3em; }
 .tv-reveal .reveal-word { margin-bottom: .2em; }
 .tv-reveal .tv-banner { margin-bottom: .5em; }
+
+/* ---------- streamlined host (v11) ---------- */
+.topbar { padding: 10px 20px; }
+.topbar .status { font-size: 1.05rem; }
+.topbar .tools { align-items: center; }
+.topbar .timer { font-size: 1.6rem; margin-right: 4px; }
+.topbar .sep { width: 1px; height: 24px; background: var(--line); margin: 0 6px; }
+.topbar button.on { border-color: var(--red); color: #ff8a8c; }
+.x2 { color: var(--gold); font-weight: 700; }
+.drawer { position: absolute; right: 20px; top: 64px; z-index: 5; width: 380px; box-shadow: 0 12px 40px rgba(0,0,0,.6); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+.hostsolo { max-width: 820px; margin: 0 auto; padding: 24px 20px 40px; }
+.hostsolo .panel { min-height: 0; padding: 28px 32px; }
+.wordbox { justify-content: space-between; border-style: solid; border-color: var(--line); background: #0f0f14; }
+.wordbox .lbl { font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; }
+button.ghost { background: transparent; border-color: transparent; color: var(--muted); text-decoration: underline; padding: 4px 6px; }
+.lead { color: var(--muted); font-size: 1.05rem; line-height: 1.5; }
+.trycount { font-size: 1.1rem; color: var(--muted); margin: 6px 0 4px; }
+.trycount b { color: var(--text); font-size: 1.6rem; }
+.hintform.big input { font-size: 2rem; padding: 14px 18px; }
+.msg.big { font-size: 1.2rem; min-height: 1.6em; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 8px; }
+.chip { background: #1d1d25; border-radius: 8px; padding: 4px 10px; color: var(--muted); font-size: .95rem; }
+.chip b { color: var(--text); font-weight: 600; margin-left: 4px; }
+.chip.fresh { outline: 1px solid #4a4a57; }
+.chip.hit { background: rgba(233,185,73,.14); color: var(--gold); }
+.chip.auto { background: rgba(229,56,59,.15); color: #ff8a8c; }
+.eyebrow-host { color: var(--muted); letter-spacing: .12em; text-transform: uppercase; font-size: .85rem; margin: 0 0 4px; }
+.bigword { font-size: 3.2rem; font-weight: 900; letter-spacing: .02em; margin: 0 0 18px; color: var(--gold); }
+.bigword.bad { color: #ff8a8c; }
+.bigword span { font-size: 1.4rem; color: var(--muted); font-weight: 600; }
+kbd { font: inherit; font-size: .75em; opacity: .75; border: 1px solid rgba(255,255,255,.35); border-radius: 4px; padding: 0 5px; margin-left: 6px; }

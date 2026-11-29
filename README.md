@@ -11,7 +11,7 @@ Everything runs in the browser and works offline. The similarity scoring uses bu
 3. Click **Open TV window**, drag the new window onto the TV, then click the red button once to turn on sound and full screen.
 4. Enter player names and click **Start game**.
 
-The two windows sync automatically, and the TV never receives the hidden word until it's revealed. The game is saved in the browser, so refreshing either window doesn't lose anything. **Undo** reverses any mistake.
+The laptop shows one big action at a time, and **Enter** always does the obvious next step. Scores (with ± to fix mistakes), Undo and the TV window button are in the top bar. Once a hint is revealed, guessing starts automatically after 4 seconds (you can turn that off on the setup screen). The two windows sync automatically, and the TV never receives the hidden word until it's revealed. The game is saved in the browser, so refreshing either window doesn't lose anything. **Undo** reverses any mistake.
 
 ## Rules
 
