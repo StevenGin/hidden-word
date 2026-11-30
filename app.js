@@ -4,7 +4,7 @@
  * Windows sync via BroadcastChannel + postMessage + localStorage (works from file:// and https). */
 (function () {
   'use strict';
-  const VERSION = 'v18';  // bump with the ?v= numbers in index.html on every release
+  const VERSION = 'v19';  // bump with the ?v= numbers in index.html on every release
   const IS_TV = new URLSearchParams(location.search).get('view') === 'tv';
   const KEY_STATE = 'hw-state-v1', KEY_PUB = 'hw-public-v1';
   const $app = document.getElementById('app');
@@ -14,7 +14,7 @@
   try { chan = new BroadcastChannel('hidden-word'); } catch (e) { /* older browsers */ }
 
   const DEFAULTS = {
-    rounds: 2, maxAttempts: 20, hintSeconds: 180, missBonus: 10, guessSeconds: 75, threshold: 95, hitRank: 50, closeBar: 0.5, secondaryRank: 20, showAttempts: true, autoGuess: true,
+    rounds: 2, maxAttempts: 10, hintSeconds: 120, missBonus: 10, guessSeconds: 75, threshold: 95, hitRank: 50, closeBar: 0.5, secondaryRank: 20, showAttempts: true, autoGuess: true,
     guessPoints: [1, 1, 1], setterPoints: [1, 2, 3], doubleRound2: true,
   };
 
@@ -85,17 +85,22 @@
     }
 
     /* ---------- game actions ---------- */
-    function startGame(names, settings) {
-      engine.setHitRank(settings.hitRank); engine.setCloseBar(settings.closeBar); engine.setSecondaryRank(settings.secondaryRank);
-      // Custom words are guaranteed a place, spread across envelopes; the rest are random
-      const custom = shuffle((settings.customWords || []).filter(w => engine.has(w))).slice(0, names.length * 5);
-      const pool = shuffle(engine.nouns.filter(w => !custom.includes(w)));
-      const envs = names.map(() => []);
-      custom.forEach((w, i) => envs[i % names.length].push(w));
-      // Every envelope gets at least two double-meaning words (the most interesting to play)
+    // Deal one 5-word envelope per player. Custom words are guaranteed a place, every envelope gets
+    // at least two double-meaning words, and words in `exclude` (earlier rounds' envelopes) are never reused.
+    function dealEnvelopes(n, customWords, exclude) {
+      const custom = shuffle(customWords.filter(w => engine.has(w) && !exclude.has(w))).slice(0, n * 5);
+      const pool = shuffle(engine.nouns.filter(w => !custom.includes(w) && !exclude.has(w)));
+      const envs = Array.from({ length: n }, () => []);
+      custom.forEach((w, i) => envs[i % n].push(w));
       const doubles = shuffle(pool.filter(w => DOUBLE.has(w)));
       for (let k = 0; k < 2; k++) envs.forEach(e => { if (e.filter(w => DOUBLE.has(w)).length < 2 && e.length < 5 && doubles.length) { const d = doubles.pop(); e.push(d); pool.splice(pool.indexOf(d), 1); } });
-      envs.forEach(e => { while (e.length < 5) e.push(pool.pop()); shuffle(e); });
+      envs.forEach(e => { while (e.length < 5 && pool.length) e.push(pool.pop()); shuffle(e); });
+      return envs;
+    }
+
+    function startGame(names, settings) {
+      engine.setHitRank(settings.hitRank); engine.setCloseBar(settings.closeBar); engine.setSecondaryRank(settings.secondaryRank);
+      const envs = dealEnvelopes(names.length, settings.customWords || [], new Set());
       commit(() => {
         S = {
           settings, players: names.map((n, i) => ({ name: n, score: 0, envelope: envs[i], used: [] })),
@@ -205,6 +210,7 @@
     }
 
     function judge() {
+      const wasPractice = S.practice;
       const winners = Object.keys(S.guesses || {}).filter(k => S.guesses[k].correct).map(Number);
       commit(s => {
         const m = mult(), st = s.stage;
@@ -221,10 +227,16 @@
           setter().score += pts;
           s.lastResult = { type: 'survived', name: setter().name, pts: s.practice ? 0 : pts, stage: st };
           if (s.practice) setter().score -= pts;
-          if (st < 3) { s.stage = st + 1; s.phase = 'ready'; }
+          if (st < 3) {
+            s.stage = st + 1;
+            if (s.practice) { s.phase = 'ready'; }   // the computer's next hint follows right away (below)
+            else { s.phase = 'hints'; s.endsAt = now() + s.settings.hintSeconds * 1000; s.pausedLeft = null; s.endReason = null; }
+          }
           else finishTurn(s);
         }
       });
+      // Practice: show the computer's next hint straight away too
+      if (wasPractice && S.phase === 'ready') cpuHint();
     }
 
     function finishTurn(s) {
@@ -267,7 +279,19 @@
     function nextTurn() {
       commit(s => {
         s.pos++;
-        if (s.pos >= s.order.length) { s.pos = 0; s.round++; }
+        if (s.pos >= s.order.length) {
+          s.pos = 0; s.round++;
+          if (s.round <= s.settings.rounds && !s.practice) {
+            // New round, new envelopes: no word from an earlier envelope comes back.
+            // Custom words nobody picked yet get another guaranteed spot.
+            const seen = new Set(s.players.flatMap(p => p.envelope));
+            const usedCustom = new Set(s.players.flatMap(p => p.used));
+            const custom = (s.settings.customWords || []).filter(w => !usedCustom.has(w));
+            custom.forEach(w => seen.delete(w));
+            const envs = dealEnvelopes(s.players.length, custom, seen);
+            s.players.forEach((p, i) => { if (!p.cpu) { p.envelope = envs[i]; p.used = []; } });
+          }
+        }
         s.word = null; s.hints = []; s.attempts = []; s.stage = 1; s.lastResult = null; s.nearest = null; s.endReason = null;
         s.stageLog = []; s.guesses = {};
         s.phase = s.round > s.settings.rounds ? 'gameOver' : 'pick';
@@ -383,7 +407,10 @@
         }
         case 'hints': {
           const n = stageAttempts().length;
-          return `${wordBox()}
+          const lr = S.lastResult;
+          const surv = lr && lr.type === 'survived' && lr.stage === S.stage - 1 && !n
+            ? `<div class="banner good">Nobody got it: ${esc(lr.name)} +${lr.pts}. Stage ${S.stage} hints, go!</div>` : '';
+          return `${surv}${wordBox()}
             <div class="trycount">Try <b>${n + 1}</b> / ${S.settings.maxAttempts}</div>
             <form id="hintForm" class="hintform big" autocomplete="off">
               <input id="hint" placeholder="Type a hint, press Enter" autocapitalize="off" spellcheck="false">
@@ -436,7 +463,7 @@
 
     function renderSetup() {
       const saved = (() => { try { return JSON.parse(localStorage.getItem('hw-setup')) || {}; } catch (e) { return {}; } })();
-      const st = { ...DEFAULTS, ...(saved.v === 8 ? saved.settings : {}) };
+      const st = { ...DEFAULTS, ...(saved.v === 9 ? saved.settings : {}) };
       $app.innerHTML = `
         <main class="setup">
           <h1>Hidden Word <span class="ver">${VERSION}</span></h1>
@@ -498,7 +525,7 @@
         if (unknown.length) { m.textContent = `Not in the word list (try a more common spelling or another word): ${unknown.join(', ')}`; return; }
         if (custom.length > names.length * 5) { m.textContent = `Too many custom words: ${names.length} players have room for ${names.length * 5}.`; return; }
         settings.customWords = custom;
-        localStorage.setItem('hw-setup', JSON.stringify({ v: 8, names, settings, custom }));
+        localStorage.setItem('hw-setup', JSON.stringify({ v: 9, names, settings, custom }));
         return { names, settings };
       };
       document.getElementById('setupForm').onsubmit = e => {
@@ -731,7 +758,7 @@
       return `<div class="rules"><p class="eyebrow">HOW TO PLAY</p><div class="big-msg">Hidden Word</div><ol>
         <li><b>Each round, everyone takes a turn as the setter</b> and secretly picks a word from their envelope.</li>
         <li><b>The setter types hints</b> until one scores <b>${st.threshold || 95}%+</b> similarity to their word, as judged by AI. That hint goes up here, and so does every miss with its score.</li>
-        <li><b>${st.maxAttempts || 20} misses?</b> The game reveals the closest word instead, which usually gives it away.</li>
+        <li><b>${st.maxAttempts || 10} misses?</b> The game reveals the closest word instead, which usually gives it away.</li>
         <li><b>Everyone else secretly writes one guess</b> on paper, then all papers are revealed together.</li>
         <li><b>Right guess:</b> ${pts} and the turn ends. <b>Nobody right:</b> the setter scores ${sp.map(x => '+' + x).join(', then ')} and must find another 95% hint.</li>
         ${P.rounds > 1 && st.doubleRound2 !== false ? '<li><b>Round 2 doubles</b> every score.</li>' : ''}
@@ -748,7 +775,10 @@
             <p class="eyebrow">WORD LOCKED IN</p><div class="big-msg">${P.practice ? "Get ready for the computer's hint" : 'Get ready for hints'}</div></div>`
           : `<div class="tv-center small-top"><p class="eyebrow">STAGE ${P.stage} OF 3</p><div class="big-msg">${P.practice ? "Get ready for the computer's hint" : 'Get ready for hints'}</div></div>`}${P.hints.length ? hintsView() : ''}`;
         case 'hints': {
-          return `${attemptsView()}${hintsView()}`;
+          const lr = P.lastResult;
+          const surv = lr && lr.type === 'survived' && lr.stage === P.stage - 1 && !P.attemptCount
+            ? `<div class="tv-banner good">Nobody got it! ${esc(lr.name)} survives stage ${lr.stage} · +${lr.pts}</div>` : '';
+          return `${surv}${attemptsView()}${hintsView()}`;
         }
         case 'hintsDone': {
           const h = P.hints[P.hints.length - 1];
@@ -841,7 +871,7 @@
   const HOWTO = `
     <ol>
       <li>Each round, every player takes one turn as the <b>setter</b>, in the shuffled order. Everyone else guesses.</li>
-      <li>The setter picks a hidden word from their private envelope of 5 nouns. Unused words carry over to later rounds.</li>
+      <li>The setter picks a hidden word from their private envelope of 5 nouns. Every round deals fresh envelopes.</li>
       <li><b>Hint (each stage):</b> the setter types one-word hints on the laptop until one scores <b>95%+</b> similarity to the hidden word.
         Every miss is shown on the TV with its score too, so the trick is hitting 95% fast with a hint that's hard for people to crack.
         After <b>20</b> misses (or when time runs out) the game reveals the closest word to the hidden word instead, which usually gives it away.</li>

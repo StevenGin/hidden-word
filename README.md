@@ -12,7 +12,7 @@ Everything runs in the browser and works offline. The similarity scoring uses bu
 4. Enter player names. You can also add **your own envelope words** (inside jokes, the birthday person's name). Each one is guaranteed to land in someone's envelope.
 5. Click **Practice round first** to have the computer set one word while everyone learns the game (no points), or **Start game**.
 
-The version number (like `v18`) shows on the setup screen and in the TV's top-left corner. If it doesn't match the latest version, hard-refresh (Cmd+Shift+R or Ctrl+Shift+R).
+The version number (like `v19`) shows on the setup screen and in the TV's top-left corner. If it doesn't match the latest version, hard-refresh (Cmd+Shift+R or Ctrl+Shift+R).
 
 ### Using it
 
@@ -26,12 +26,12 @@ The version number (like `v18`) shows on the setup screen and in the TV's top-le
 ## Rules
 
 - Each round, every player takes one turn as the **setter**, in a shuffled order. Everyone else guesses.
-- The setter has a private envelope of 5 nouns and picks one as the hidden word. Unused words carry over to later rounds.
-- **Hint (each stage):** the setter types one-word hints on the laptop until one scores **95%+** similarity. That hint goes on the TV, and so does every miss with its score, so misses give information away too. The goal is to hit 95% quickly with a hint people can't easily crack. Each miss adds **10 seconds** to the clock.
-- After **20** misses, or when time runs out, the game reveals the **closest word** to the hidden word instead, which usually gives it away.
+- Every round, each player gets a **fresh envelope** of 5 nouns (round 1 words never come back), and the setter picks one as the hidden word.
+- **Hint (each stage):** the setter types one-word hints on the laptop until one scores **95%+** similarity. That hint goes on the TV, and so does every miss with its score, so misses give information away too. The goal is to hit 95% quickly with a hint people can't easily crack. Each stage starts with **2 minutes**, and each miss adds **10 seconds**.
+- After **10** misses, or when time runs out, the game reveals the **closest word** to the hidden word instead, which usually gives it away.
 - **Guess:** once the hint is up, a guess timer starts automatically. Everyone else secretly writes one guess on paper.
 - **Reveal:** papers are revealed, and the setter taps the name of everyone who wrote the right word.
-- If anyone is right, they score **1** point and the turn ends. If nobody is right, the setter scores **1 / 2 / 3** and play moves on to the next stage, where the setter needs another 95% hint. Surviving all three stages is worth 6.
+- If anyone is right, they score **1** point and the turn ends. If nobody is right, the setter scores **1 / 2 / 3** and the next stage's hint timer starts right away, so the setter needs another 95% hint. Surviving all three stages is worth 6.
 - Scores double from round 2 on. Highest total wins.
 
 You can change all the numbers on the setup screen: tries, timers, seconds added per miss, threshold, how many words reach 95%, the closeness bar, the secondary-meaning bonus, points and rounds. You can also hide missed tries from the TV, or turn off automatic guessing.
