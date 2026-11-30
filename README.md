@@ -12,7 +12,7 @@ Everything runs in the browser and works offline. The similarity scoring uses bu
 4. Enter player names. You can also add **your own envelope words** (inside jokes, the birthday person's name). Each one is guaranteed to land in someone's envelope.
 5. Click **Practice round first** to have the computer set one word while everyone learns the game (no points), or **Start game**.
 
-The version number (like `v17`) shows on the setup screen and in the TV's top-left corner. If it doesn't match the latest version, hard-refresh (Cmd+Shift+R or Ctrl+Shift+R).
+The version number (like `v18`) shows on the setup screen and in the TV's top-left corner. If it doesn't match the latest version, hard-refresh (Cmd+Shift+R or Ctrl+Shift+R).
 
 ### Using it
 
@@ -93,7 +93,7 @@ Limits: static word vectors still rate "siblings" close, so cat–dog clears 95%
 
 ### The hidden-word pool
 
-`tools/nouns.txt` holds everyday nouns, and `tools/double.txt` holds 62 double-meaning ones. There are 255 hidden words in total, and every envelope gets at least two double-meaning words (players aren't told which ones). A setter can hint at one meaning while everyone chases the other.
+`tools/nouns.txt` holds everyday nouns, and `tools/double.txt` holds 62 double-meaning ones. There are 510 hidden words in total, and every envelope gets at least two double-meaning words (players aren't told which ones). A setter can hint at one meaning while everyone chases the other.
 
 **Words whose closest words are all "more of the same kind" were removed.** *Cat*'s closest words are just other animals, and *coffee*'s are just other drinks, which makes for flat hints. For each word, the game checked what share of its 50 closest words are synonyms or nouns in the same WordNet category (animal, food, artifact and so on). 109 words at 70% or higher were dropped, including most animals, foods, fruits, rooms and vehicles. Double-meaning words were kept regardless. The words that remain have more varied neighbors: *funeral* (mourners, casket, cemetery), *campfire* (embers, cookout), *rainbow* (shimmering, sparkly, pink).
 
@@ -114,6 +114,16 @@ They were found by scanning WordNet for common words with meanings in different 
 Left out because one meaning barely registers in the data: key (lock 94, door 74), magnet, bat, bank (river), spring (coil), date (romantic), match (matchstick), knight (chess) and string (violin).
 
 Also removed, as hard to hint at in an interesting way: generic objects (cup, box, sock, towel), abstract ideas (truth, freedom, time, luck), admin words (meeting, email, password, homework), seasons and times of day, and generic people (mother, teacher, friend). Add any of them back to `tools/nouns.txt` if you miss them.
+
+**How the pool was grown to 510.** Candidates were the ~15,000 most common words. They were kept only if they passed every check:
+
+1. A real dictionary noun, not a plural or a name.
+2. Most of its 20 closest words are nouns. That screens out words whose data follows an adjective or verb sense, like *key* → crucial.
+3. Under 70% "more of the same kind" among its 50 closest words.
+4. Rated concrete (3.9+ of 5) and known by 97%+ of people, with at least modest everyday frequency, in the [Brysbaert et al. (2014) concreteness ratings](https://github.com/ArtsEngine/concreteness) of 40,000 English words.
+5. Not already in the pool and not previously removed.
+
+That left 626 candidates. They were reviewed by hand, dropping grim, crude or drug-related words, admin words, near-duplicates of existing words and bland words. The best 255 by neighbor variety and familiarity were added, with a few double-meaning favorites kept on purpose (anchor, cabinet, worm, boxer, cricket, pupil, ruler, conductor, rocker, bunker).
 
 To test a candidate, use **Try the scorer** on the setup screen with a hint word for each meaning.
 

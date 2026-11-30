@@ -1,4 +1,11 @@
 {
+"actor": [
+"doer",
+"histrion",
+"player",
+"thespian",
+"worker"
+],
 "airplane": [
 "aeroplane",
 "plane"
@@ -15,54 +22,54 @@
 "dismay"
 ],
 "ambulance": [],
+"anchor": [
+"anchorperson",
+"backbone",
+"keystone",
+"linchpin",
+"lynchpin",
+"mainstay"
+],
 "angel": [
 "backer",
 "saint"
 ],
-"anger": [
-"angriness",
-"choler",
-"ira",
-"ire",
-"wrath"
+"applause": [
+"clapping"
 ],
-"ant": [
-"emmet",
-"pismire"
-],
-"apple": [],
 "army": [
 "usa"
 ],
+"art": [
+"artistry",
+"artwork",
+"graphics",
+"prowess"
+],
 "artist": [],
-"autumn": [
-"fall"
+"astronaut": [
+"cosmonaut"
 ],
-"baby": [
-"babe",
-"beloved",
-"child",
-"darling",
-"dear",
-"dearest",
-"dearie",
-"deary",
-"honey",
-"infant",
-"love",
-"sweetheart",
-"sweetie"
+"atmosphere": [
+"air",
+"ambiance",
+"ambience",
+"atm",
+"aura"
 ],
-"bag": [
-"bagful",
-"base",
-"dish",
-"grip",
-"handbag",
-"pocketbook",
-"purse",
-"suitcase",
-"udder"
+"auction": [
+"vendue"
+],
+"audience": [
+"consultation",
+"hearing",
+"interview"
+],
+"avalanche": [],
+"badge": [],
+"bakery": [
+"bakehouse",
+"bakeshop"
 ],
 "ball": [
 "ballock",
@@ -82,28 +89,76 @@
 "testicle",
 "testis"
 ],
+"ballet": [],
 "balloon": [],
-"banana": [],
+"ballot": [
+"balloting",
+"vote",
+"voting"
+],
+"ballpark": [
+"park"
+],
+"band": [
+"banding",
+"circle",
+"isthmus",
+"lot",
+"ring",
+"set",
+"stria",
+"striation",
+"stripe"
+],
 "bank": [
 "camber",
 "cant"
 ],
+"banner": [
+"standard",
+"streamer"
+],
+"banquet": [
+"feast",
+"spread"
+],
+"bar": [
+"barroom",
+"cake",
+"ginmill",
+"measure",
+"prevention",
+"saloon",
+"streak",
+"stripe",
+"taproom"
+],
+"bark": [
+"barque"
+],
+"barrel": [
+"barrelful",
+"bbl",
+"cask",
+"drum"
+],
 "baseball": [
 "ball"
 ],
-"basement": [
-"cellar"
+"basket": [
+"basketful",
+"handbasket",
+"hoop"
 ],
 "basketball": [
 "hoops"
 ],
-"bathroom": [
-"can",
-"john",
-"lav",
-"lavatory",
-"privy",
-"toilet"
+"bass": [
+"basso"
+],
+"batter": [
+"hitter",
+"slugger"
 ],
 "battery": [
 "barrage",
@@ -116,16 +171,27 @@
 "fight",
 "struggle"
 ],
-"beach": [],
-"bear": [],
-"bed": [
-"bottom",
-"layer",
-"seam"
+"battlefield": [
+"battleground",
+"field"
 ],
-"bedroom": [
-"bedchamber",
-"chamber"
+"bay": [
+"alcove",
+"embayment"
+],
+"beach": [],
+"beacon": [
+"lighthouse",
+"pharos"
+],
+"beam": [
+"irradiation",
+"ray",
+"shaft"
+],
+"beard": [
+"byssus",
+"whiskers"
 ],
 "bee": [],
 "beer": [],
@@ -142,10 +208,8 @@
 "cycle",
 "wheel"
 ],
-"birthday": [],
-"blanket": [
-"cover",
-"mantle"
+"billboard": [
+"hoarding"
 ],
 "blood": [
 "ancestry",
@@ -171,32 +235,38 @@
 "dud",
 "turkey"
 ],
-"bone": [
-"ivory",
-"os",
-"pearl"
-],
-"book": [
-"bible",
-"koran",
-"ledger",
-"leger",
-"playscript",
-"quran",
-"record",
-"script",
-"scripture",
-"volume",
-"word"
+"boot": [
+"bang",
+"charge",
+"flush",
+"kick",
+"kicking",
+"rush",
+"thrill",
+"trunk"
 ],
 "bottle": [
 "bottleful"
 ],
-"box": [
-"boxful",
-"boxwood",
-"corner",
-"loge"
+"bow": [
+"arc",
+"bowing",
+"bowknot",
+"fore",
+"obeisance",
+"prow",
+"stem"
+],
+"bowling": [],
+"boxer": [
+"bagger",
+"packer",
+"pugilist"
+],
+"boxing": [
+"fisticuffs",
+"packing",
+"pugilism"
 ],
 "brain": [
 "brainiac",
@@ -213,88 +283,167 @@
 "wit",
 "wonder"
 ],
-"bread": [
-"boodle",
-"breadstuff",
-"cabbage",
-"clams",
-"dinero",
-"dough",
-"gelt",
-"kale",
-"lettuce",
-"lolly",
-"loot",
-"lucre",
-"moolah",
-"pelf",
-"scratch",
-"shekels",
-"simoleons",
-"sugar",
-"wampum"
+"branch": [
+"arm",
+"leg",
+"limb",
+"offset",
+"offshoot",
+"outgrowth",
+"ramification",
+"subdivision"
 ],
-"bridge": [
-"bridgework",
-"nosepiece",
-"span"
+"brass": [
+"administration",
+"boldness",
+"cheek",
+"establishment",
+"face",
+"governance",
+"nerve",
+"organisation",
+"organization",
+"plaque"
 ],
-"bus": [
-"autobus",
-"busbar",
-"charabanc",
-"coach",
-"heap",
-"jalopy",
-"jitney",
-"motorbus",
-"motorcoach",
-"omnibus"
+"bride": [
+"bridget",
+"brigid"
 ],
-"butter": [],
+"bronze": [],
+"bug": [
+"germ",
+"glitch",
+"hemipteran",
+"hemipteron",
+"microbe"
+],
+"bulb": [
+"lightbulb",
+"medulla"
+],
+"bull": [
+"bruiser",
+"bullshit",
+"cop",
+"copper",
+"crap",
+"dogshit",
+"fuzz",
+"horseshit",
+"pig",
+"samson",
+"shit",
+"strapper",
+"taurus"
+],
+"bullet": [
+"fastball",
+"heater",
+"hummer",
+"slug",
+"smoke"
+],
+"bunker": [
+"dugout",
+"trap"
+],
+"bush": [
+"chaparral",
+"dubya",
+"dubyuh",
+"scrub",
+"shrub"
+],
 "butterfly": [],
-"cake": [
-"bar",
-"patty"
+"buzzer": [
+"bell",
+"doorbell"
 ],
-"calendar": [],
+"cabinet": [
+"console",
+"locker"
+],
+"cable": [
+"cablegram",
+"line"
+],
+"caffeine": [
+"caffein"
+],
+"cage": [
+"coop"
+],
 "camera": [],
+"camp": [
+"bivouac",
+"cantonment",
+"clique",
+"coterie",
+"encampment",
+"ingroup",
+"pack"
+],
 "campfire": [],
+"camping": [
+"bivouacking",
+"encampment",
+"tenting"
+],
 "candle": [
 "candela",
 "cd",
 "taper"
 ],
-"candy": [
-"confect"
+"cane": [],
+"canyon": [
+"canon"
 ],
-"car": [
-"auto",
-"automobile",
-"gondola",
-"machine",
-"motorcar",
-"railcar"
+"card": [
+"bill",
+"board",
+"carte",
+"lineup",
+"menu",
+"notice",
+"placard",
+"poster",
+"posting",
+"scorecard",
+"wag",
+"wit"
 ],
-"carrot": [],
-"castle": [
-"castling",
-"palace",
-"rook"
+"cardinal": [
+"carmine",
+"redbird"
 ],
-"cat": [
-"bozo",
-"caterpillar",
-"ct",
-"guy",
-"hombre",
-"kat",
-"khat",
-"qat",
-"quat",
-"sod"
+"carnival": [
+"circus",
+"fair",
+"funfair"
+],
+"cartoon": [
+"sketch",
+"toon"
+],
+"casino": [
+"cassino"
+],
+"catcher": [
+"backstop"
+],
+"cathedral": [
+"duomo"
 ],
 "cave": [],
+"cell": [
+"cadre",
+"cellphone",
+"cubicle"
+],
+"cemetery": [
+"graveyard",
+"necropolis"
+],
 "chain": [
 "concatenation",
 "range",
@@ -306,36 +455,40 @@
 "president",
 "professorship"
 ],
-"cheese": [
-"cheeseflower"
+"chamber": [
+"bedchamber",
+"bedroom"
 ],
+"champagne": [
+"bubbly"
+],
+"channel": [
+"canal",
+"duct",
+"groove",
+"line"
+],
+"chapel": [],
 "chef": [],
-"cherry": [
-"cerise"
+"chess": [
+"cheat"
 ],
-"chicken": [
-"crybaby",
-"poulet",
-"volaille",
-"wimp"
+"chip": [
+"bit",
+"check",
+"chipping",
+"crisp",
+"flake",
+"fleck",
+"microchip",
+"scrap",
+"splintering"
 ],
-"child": [
-"baby",
-"fry",
-"kid",
-"minor",
-"nestling",
-"nipper",
-"shaver",
-"tiddler",
-"tike",
-"tyke",
-"youngster"
+"choir": [
+"consort"
 ],
-"chocolate": [
-"cocoa",
-"coffee",
-"umber"
+"chorus": [
+"refrain"
 ],
 "christmas": [
 "christmastide",
@@ -346,11 +499,32 @@
 "yuletide"
 ],
 "church": [],
+"cinema": [
+"celluloid",
+"film"
+],
+"circle": [
+"band",
+"circuit",
+"lap",
+"lot",
+"roach",
+"roofy",
+"rope",
+"rophy",
+"rotary",
+"round",
+"roundabout",
+"set"
+],
 "circus": [
 "carnival"
 ],
 "city": [
 "metropolis"
+],
+"classroom": [
+"schoolroom"
 ],
 "clock": [],
 "cloud": [
@@ -361,12 +535,49 @@
 "goof",
 "goofball"
 ],
-"coffee": [
-"chocolate",
-"java",
-"umber"
+"club": [
+"cabaret",
+"clubhouse",
+"gild",
+"golfclub",
+"guild",
+"lodge",
+"nightclub",
+"nightspot",
+"nine",
+"order",
+"society"
+],
+"clutch": [
+"batch",
+"clasp",
+"clench",
+"clutches",
+"grasp",
+"grip",
+"hold"
+],
+"coach": [
+"autobus",
+"bus",
+"carriage",
+"charabanc",
+"handler",
+"jitney",
+"manager",
+"motorbus",
+"motorcoach",
+"omnibus",
+"tutor"
+],
+"coffin": [
+"casket"
 ],
 "coin": [],
+"college": [],
+"comedian": [
+"comic"
+],
 "compass": [
 "ambit",
 "grasp",
@@ -381,14 +592,28 @@
 "figurer",
 "reckoner"
 ],
-"cookie": [
-"biscuit",
-"cooky"
+"concert": [],
+"conductor": [
+"director"
 ],
-"corn": [
-"clavus",
-"maize"
+"continent": [],
+"convertible": [],
+"cork": [
+"bob",
+"bobber",
+"bobfloat",
+"phellem"
 ],
+"corner": [
+"box",
+"niche",
+"nook",
+"quoin",
+"recess",
+"recession"
+],
+"cotton": [],
+"countryside": [],
 "court": [
 "courtroom",
 "courtyard",
@@ -397,12 +622,26 @@
 "tribunal"
 ],
 "cow": [],
-"crime": [],
-"crowd": [
+"cowboy": [
+"cattleman",
+"cowman"
+],
+"crane": [
+"grus"
+],
+"cream": [
+"emollient",
+"ointment",
+"pick"
+],
+"crescent": [],
+"crew": [
 "bunch",
-"crew",
+"crowd",
 "gang"
 ],
+"cricket": [],
+"crime": [],
 "crown": [
 "cap",
 "crest",
@@ -418,13 +657,30 @@
 "top",
 "treetop"
 ],
-"cup": [
-"cupful"
+"cruise": [
+"sail"
+],
+"crystal": [
+"crystallization",
+"lechatelierite",
+"quartz"
+],
+"curve": [
+"bend",
+"bender",
+"curvature"
 ],
 "dance": [
 "dancing",
 "saltation",
 "terpsichore"
+],
+"dancer": [
+"terpsichorean"
+],
+"delta": [],
+"derby": [
+"bowler"
 ],
 "desert": [],
 "detective": [
@@ -452,31 +708,13 @@
 "rhomb",
 "rhombus"
 ],
-"dinosaur": [],
-"doctor": [
-"doc",
-"md",
-"medico",
-"physician"
+"dictator": [
+"authoritarian",
+"potentate"
 ],
-"dog": [
-"andiron",
-"blackguard",
-"bounder",
-"cad",
-"click",
-"detent",
-"firedog",
-"frank",
-"frankfurter",
-"frump",
-"heel",
-"hotdog",
-"hound",
-"pawl",
-"weenie",
-"wiener",
-"wienerwurst"
+"dinosaur": [],
+"diploma": [
+"sheepskin"
 ],
 "doll": [
 "bird",
@@ -485,14 +723,6 @@
 "dolly",
 "skirt",
 "wench"
-],
-"dolphin": [
-"dolphinfish",
-"mahimahi"
-],
-"door": [
-"doorway",
-"threshold"
 ],
 "dragon": [
 "draco",
@@ -504,50 +734,42 @@
 "aspiration",
 "dreaming"
 ],
-"dress": [
-"apparel",
-"attire",
-"clothes",
-"frock",
-"garb"
-],
+"driver": [],
 "drum": [
 "barrel",
 "drumfish",
 "membranophone",
 "tympan"
 ],
-"duck": [],
-"eagle": [],
+"drummer": [],
+"duke": [],
+"dust": [
+"debris",
+"detritus",
+"junk",
+"rubble"
+],
 "earth": [
 "globe",
 "ground",
 "land",
 "world"
 ],
-"egg": [
-"ball",
-"ballock",
-"bollock",
-"eggs",
-"nut",
-"orchis",
-"testicle",
-"testis"
+"earthquake": [
+"quake",
+"seism",
+"temblor"
 ],
-"election": [],
-"elephant": [],
-"elevator": [
-"lift"
-],
-"email": [],
-"engine": [
-"locomotive"
+"embassy": [],
+"envelope": [
+"gasbag"
 ],
 "eraser": [],
-"exam": [
-"examination",
-"test"
+"explosion": [
+"blowup",
+"burst",
+"detonation",
+"plosion"
 ],
 "eye": [
 "center",
@@ -557,41 +779,44 @@
 "oculus",
 "optic"
 ],
-"factory": [
-"manufactory",
-"mill"
-],
-"fame": [
-"celebrity",
-"renown"
+"face": [
+"aspect",
+"boldness",
+"brass",
+"case",
+"cheek",
+"expression",
+"font",
+"fount",
+"grimace",
+"look",
+"nerve",
+"side",
+"typeface"
 ],
 "farm": [],
-"farmer": [
-"granger",
-"sodbuster"
+"feast": [
+"banquet",
+"fete",
+"fiesta",
+"spread"
 ],
-"father": [
-"begetter",
-"beginner",
-"don",
-"fatherhood",
-"forefather",
-"founder",
-"padre",
-"sire"
+"fighter": [
+"battler",
+"belligerent",
+"champion",
+"combatant",
+"hero",
+"paladin",
+"scrapper"
 ],
-"fear": [
-"awe",
-"care",
-"concern",
-"fearfulness",
-"fright",
-"reverence",
-"veneration"
-],
-"finger": [
-"digit",
-"fingerbreadth"
+"film": [
+"celluloid",
+"cinema",
+"flick",
+"movie",
+"pic",
+"picture"
 ],
 "fire": [
 "ardor",
@@ -608,6 +833,7 @@
 "flame",
 "flaming"
 ],
+"fisherman": [],
 "fishing": [
 "sportfishing"
 ],
@@ -617,6 +843,53 @@
 "masthead",
 "pin"
 ],
+"flat": [
+"apartment",
+"flatbed",
+"flatcar"
+],
+"flight": [
+"escape",
+"flying",
+"trajectory"
+],
+"flock": [
+"batch",
+"deal",
+"fold",
+"hatful",
+"heap",
+"lot",
+"mass",
+"mess",
+"mickle",
+"mint",
+"mountain",
+"muckle",
+"passel",
+"peck",
+"pile",
+"plenty",
+"pot",
+"raft",
+"sight",
+"slew",
+"spate",
+"stack",
+"troop",
+"wad"
+],
+"foot": [
+"base",
+"foundation",
+"ft",
+"fundament",
+"groundwork",
+"infantry",
+"pes",
+"substructure",
+"understructure"
+],
 "football": [],
 "forest": [
 "timber",
@@ -625,50 +898,31 @@
 "woodland",
 "woods"
 ],
-"fork": [
-"branching",
-"crotch",
-"forking",
-"ramification"
+"foundation": [
+"base",
+"basis",
+"cornerstone",
+"creation",
+"foot",
+"founding",
+"fundament",
+"grounding",
+"groundwork",
+"initiation",
+"innovation",
+"instauration",
+"institution",
+"introduction",
+"origination",
+"substructure",
+"understructure"
 ],
-"fountain": [
-"fount",
-"jet",
-"outflow",
-"outpouring",
-"spring"
-],
-"fox": [
-"dodger",
-"slyboots"
-],
-"freedom": [
-"exemption"
-],
-"fridge": [],
-"friend": [
-"acquaintance",
-"admirer",
-"ally",
-"booster",
-"champion",
-"protagonist",
-"quaker",
-"supporter"
-],
-"frog": [
-"anuran",
-"batrachian",
-"gaul",
-"salientian",
-"toad"
-],
+"fuel": [],
 "funeral": [
 "obsequy"
 ],
-"future": [
-"futurity",
-"hereafter"
+"fur": [
+"pelt"
 ],
 "galaxy": [
 "beetleweed",
@@ -676,13 +930,26 @@
 "galax",
 "wandflower"
 ],
-"game": [
-"biz",
-"plot"
+"gang": [
+"bunch",
+"crew",
+"crowd",
+"mob",
+"pack",
+"ring"
+],
+"garbage": [
+"drivel",
+"refuse",
+"scraps"
 ],
 "garden": [],
-"garlic": [
-"ail"
+"gem": [
+"gemstone",
+"jewel",
+"muffin",
+"stone",
+"treasure"
 ],
 "ghost": [
 "ghostwriter",
@@ -699,9 +966,6 @@
 "giving",
 "talent"
 ],
-"giraffe": [
-"camelopard"
-],
 "glass": [
 "chalk",
 "crank",
@@ -715,43 +979,57 @@
 "spyglass",
 "trash"
 ],
-"glasses": [
-"eyeglasses",
-"specs",
-"spectacles"
-],
-"glove": [
-"mitt"
+"goal": [
+"destination",
+"end",
+"finish"
 ],
 "gold": [
 "amber",
 "au"
 ],
 "golf": [],
-"grape": [
-"grapeshot",
-"grapevine"
+"grass": [
+"dope",
+"eatage",
+"forage",
+"gage",
+"locoweed",
+"pasturage",
+"pasture",
+"pot",
+"sens",
+"sess",
+"skunk",
+"smoke",
+"supergrass",
+"weed"
+],
+"grave": [
+"tomb"
+],
+"grill": [
+"grille",
+"grillroom",
+"grillwork"
+],
+"grove": [
+"orchard",
+"plantation",
+"woodlet"
+],
+"guard": [
+"precaution",
+"safeguard",
+"safety"
 ],
 "guitar": [],
-"gun": [
-"accelerator",
-"artillery",
-"gas",
-"gunner",
-"gunslinger",
-"ordnance",
-"shooter",
-"throttle",
-"torpedo",
-"triggerman"
+"gulf": [
+"disconnect",
+"disconnection"
 ],
-"hair": [
-"fuzz",
-"haircloth",
-"hairsbreadth",
-"pilus",
-"tomentum",
-"whisker"
+"gym": [
+"gymnasium"
 ],
 "hammer": [
 "cock",
@@ -761,9 +1039,47 @@
 "pound",
 "pounding"
 ],
-"hat": [
-"chapeau",
-"lid"
+"hand": [
+"deal",
+"handwriting",
+"manus",
+"mitt",
+"paw",
+"script"
+],
+"harbor": [
+"harbour",
+"haven",
+"seaport"
+],
+"harvest": [
+"crop",
+"harvesting"
+],
+"hay": [],
+"head": [
+"brain",
+"capitulum",
+"caput",
+"chief",
+"drumhead",
+"forefront",
+"foreland",
+"fountainhead",
+"header",
+"heading",
+"headland",
+"headspring",
+"headway",
+"mind",
+"nous",
+"pass",
+"point",
+"principal",
+"promontory",
+"psyche",
+"question",
+"straits"
 ],
 "heart": [
 "affection",
@@ -796,10 +1112,17 @@
 "warmheartedness",
 "warmness"
 ],
+"hedge": [
+"hedgerow",
+"hedging"
+],
 "helicopter": [
 "chopper",
 "eggbeater",
 "whirlybird"
+],
+"herd": [
+"ruck"
 ],
 "hero": [
 "bomber",
@@ -816,31 +1139,39 @@
 "wedge",
 "zep"
 ],
-"history": [
-"account",
-"chronicle",
-"story"
+"hockey": [],
+"hole": [
+"cakehole",
+"fix",
+"gob",
+"hollow",
+"jam",
+"maw",
+"mess",
+"muddle",
+"pickle",
+"trap",
+"yap"
 ],
-"holiday": [
-"vacation"
+"hook": [
+"bait",
+"claw",
+"crotchet",
+"draw",
+"hooking",
+"lure",
+"sweetener"
 ],
-"homework": [
-"schoolwork"
+"horizon": [
+"purview",
+"skyline",
+"view"
 ],
-"honey": [
-"baby",
-"beloved",
-"darling",
-"dear",
-"dearest",
-"dearie",
-"deary",
-"love",
-"sweetheart",
-"sweetie"
-],
-"hope": [
-"promise"
+"horn": [
+"cornet",
+"hooter",
+"trump",
+"trumpet"
 ],
 "horse": [
 "buck",
@@ -852,18 +1183,15 @@
 "hospital": [
 "infirmary"
 ],
-"hotel": [],
-"house": [
-"family",
-"firm",
-"home",
-"household",
-"mansion",
-"menage",
-"sign",
-"theater",
-"theatre"
+"hug": [
+"clinch",
+"squeeze"
 ],
+"hunting": [
+"hunt",
+"search"
+],
+"hurricane": [],
 "ice": [
 "chalk",
 "crank",
@@ -879,19 +1207,12 @@
 "sparkler",
 "trash"
 ],
+"ink": [],
 "internet": [
 "cyberspace",
 "net"
 ],
-"iron": [
-"fe"
-],
 "island": [],
-"jacket": [
-"cap",
-"crown",
-"crownwork"
-],
 "jail": [
 "clink",
 "gaol",
@@ -900,49 +1221,36 @@
 "poky",
 "slammer"
 ],
-"job": [
-"business",
-"caper",
-"chore",
-"line",
-"occupation",
-"problem",
-"task"
+"jam": [
+"crush",
+"fix",
+"hole",
+"jamming",
+"mess",
+"muddle",
+"pickle",
+"press"
 ],
-"joke": [
-"antic",
-"caper",
-"gag",
-"jape",
-"jest",
-"jocularity",
-"laugh",
-"prank",
-"trick"
+"jazz": [
+"malarkey",
+"malarky",
+"nothingness",
+"wind"
 ],
+"jockey": [],
 "judge": [
 "evaluator",
 "jurist",
 "justice"
 ],
-"juice": [
-"succus"
+"jumper": [
+"pinafore",
+"pinny",
+"sweater"
 ],
 "jungle": [],
-"justice": [
-"doj",
-"judge",
-"jurist",
-"justness"
-],
-"key": [
-"cay",
-"headstone",
-"keystone",
-"paint",
-"samara",
-"tonality",
-"winder"
+"jury": [
+"panel"
 ],
 "king": [
 "baron",
@@ -952,37 +1260,28 @@
 "rex",
 "tycoon"
 ],
-"kitchen": [],
 "kite": [],
-"knife": [
-"tongue"
-],
-"ladder": [
-"ravel",
-"run"
+"lab": [
+"laboratory"
 ],
 "lake": [],
+"lamb": [
+"dear",
+"elia"
+],
 "lamp": [],
-"language": [
-"lyric",
-"nomenclature",
-"speech",
-"terminology",
-"words"
+"landscape": [],
+"laser": [],
+"laundry": [
+"wash",
+"washables",
+"washing"
 ],
-"law": [
-"constabulary",
-"jurisprudence",
-"police"
+"lawn": [],
+"lawyer": [
+"attorney"
 ],
-"lemon": [
-"gamboge",
-"maize",
-"stinker"
-],
-"letter": [
-"missive"
-],
+"leather": [],
 "library": [],
 "lie": [
 "prevarication"
@@ -1002,11 +1301,18 @@
 "sparkle",
 "twinkle"
 ],
-"lightning": [],
-"lion": [
-"leo"
+"lighthouse": [
+"beacon",
+"pharos"
 ],
+"lightning": [],
 "lock": [],
+"log": [
+"logarithm"
+],
+"lottery": [
+"drawing"
+],
 "love": [
 "baby",
 "beloved",
@@ -1021,15 +1327,20 @@
 "sweetheart",
 "sweetie"
 ],
-"luck": [
-"chance",
-"circumstances",
-"destiny",
-"fate",
-"fortune",
-"hazard",
-"lot",
-"portion"
+"luggage": [
+"baggage"
+],
+"lure": [
+"bait",
+"decoy",
+"enticement",
+"hook",
+"sweetener"
+],
+"magazine": [
+"cartridge",
+"clip",
+"mag"
 ],
 "magic": [
 "conjuration",
@@ -1039,25 +1350,21 @@
 "thaumaturgy",
 "trick"
 ],
-"magnet": [
-"attracter",
-"attraction",
-"attractor"
+"mail": [
+"post"
+],
+"makeup": [
+"composition",
+"constitution"
 ],
 "map": [
 "function",
 "mapping"
 ],
 "marathon": [],
-"market": [
-"grocery",
-"marketplace",
-"mart"
-],
-"math": [
-"mathematics",
-"maths"
-],
+"mascot": [],
+"massage": [],
+"mayor": [],
 "medal": [
 "decoration",
 "medallion",
@@ -1069,12 +1376,6 @@
 "medication",
 "music"
 ],
-"meeting": [
-"confluence",
-"congress",
-"encounter",
-"merging"
-],
 "memory": [
 "remembering",
 "retention",
@@ -1083,17 +1384,22 @@
 "storage",
 "store"
 ],
+"menu": [
+"card",
+"carte",
+"fare"
+],
 "microscope": [],
-"milk": [],
 "mirror": [],
-"money": [],
-"monkey": [
-"imp",
-"rapscallion",
-"rascal",
-"scalawag",
-"scallywag",
-"scamp"
+"mole": [
+"breakwater",
+"bulwark",
+"counterspy",
+"groin",
+"groyne",
+"jetty",
+"mol",
+"seawall"
 ],
 "monster": [
 "behemoth",
@@ -1108,27 +1414,32 @@
 "ogre",
 "teras"
 ],
+"monument": [
+"memorial",
+"repository"
+],
 "moon": [
 "lunation",
 "moonlight",
 "moonshine"
 ],
-"morning": [
-"aurora",
-"cockcrow",
-"dawn",
-"dawning",
-"daybreak",
-"dayspring",
-"forenoon",
-"morn",
-"sunrise",
-"sunup"
-],
+"mosque": [],
 "mosquito": [],
-"mother": [],
 "motorcycle": [
 "bike"
+],
+"mound": [
+"agglomerate",
+"cumulation",
+"cumulus",
+"hammock",
+"heap",
+"hill",
+"hillock",
+"hummock",
+"knoll",
+"pile",
+"pitcher"
 ],
 "mountain": [
 "batch",
@@ -1164,17 +1475,27 @@
 "pic",
 "picture"
 ],
+"mud": [
+"clay"
+],
+"muscle": [
+"brawn",
+"brawniness",
+"heftiness",
+"muscularity",
+"musculus",
+"sinew"
+],
 "museum": [],
-"mushroom": [],
 "music": [
 "euphony",
 "medicine"
 ],
 "nail": [],
-"necklace": [],
-"neighbor": [
-"neighbour"
+"navy": [
+"usn"
 ],
+"nest": [],
 "net": [
 "cyberspace",
 "earnings",
@@ -1191,66 +1512,83 @@
 "newsprint",
 "paper"
 ],
-"night": [
-"dark",
-"nighttime",
-"nox"
+"nickel": [
+"ni"
 ],
-"noodle": [
-"attic",
-"bean",
-"bonce",
-"dome",
-"noggin"
+"nightclub": [
+"cabaret",
+"club",
+"nightspot"
 ],
-"nose": [
-"nozzle"
-],
-"nurse": [
-"nanny",
-"nursemaid"
-],
+"notebook": [],
+"novel": [],
+"nursery": [],
 "ocean": [
 "sea"
 ],
-"octopus": [
-"devilfish"
-],
-"office": [
-"agency",
-"authority",
-"berth",
-"bureau",
-"function",
-"part",
-"place",
-"position",
-"post",
-"power",
-"role",
-"situation"
+"oil": [
+"crude",
+"petroleum"
 ],
 "olympics": [
 "olympiad"
 ],
-"onion": [],
+"opera": [],
 "orange": [
 "orangeness"
 ],
+"orbit": [
+"ambit",
+"area",
+"arena",
+"compass",
+"domain",
+"field",
+"range",
+"reach",
+"scope",
+"sphere"
+],
+"orchestra": [],
+"organ": [
+"harmonium"
+],
 "oven": [],
-"owl": [
-"hooter"
+"package": [
+"bundle",
+"packet",
+"parcel",
+"software"
+],
+"pageant": [
+"pageantry"
+],
+"painter": [
+"catamount",
+"cougar",
+"panther",
+"puma"
 ],
 "painting": [
 "picture"
 ],
-"pan": [],
-"paper": [
-"composition",
-"newspaper",
-"report",
-"theme"
+"palace": [
+"castle"
 ],
+"palm": [
+"decoration",
+"medal",
+"medallion",
+"ribbon",
+"thenar"
+],
+"panel": [
+"board",
+"gore",
+"jury",
+"venire"
+],
+"parade": [],
 "park": [
 "ballpark",
 "common",
@@ -1258,18 +1596,9 @@
 "green",
 "parkland"
 ],
-"party": [
-"company"
-],
 "passport": [
 "pass",
 "recommendation"
-],
-"password": [
-"countersign",
-"parole",
-"watchword",
-"word"
 ],
 "peace": [
 "ataraxis",
@@ -1279,25 +1608,11 @@
 "repose",
 "serenity"
 ],
-"peach": [
-"apricot",
-"beauty",
-"dish",
-"knockout",
-"looker",
-"lulu",
-"mantrap",
-"ravisher",
-"smasher",
-"stunner",
-"sweetheart"
+"pen": [
+"penitentiary",
+"playpen"
 ],
 "pencil": [],
-"penguin": [],
-"pepper": [
-"capsicum",
-"peppercorn"
-],
 "phone": [
 "earphone",
 "earpiece",
@@ -1326,71 +1641,125 @@
 "sloven",
 "squealer"
 ],
-"pillow": [],
-"pilot": [
-"archetype",
-"buffer",
-"cowcatcher",
-"fender",
-"original"
-],
-"pineapple": [
-"ananas"
-],
 "pirate": [
 "buccaneer",
 "plagiariser",
 "plagiarist",
 "plagiarizer"
 ],
-"pizza": [],
+"pit": [
+"cavity",
+"colliery",
+"endocarp",
+"fossa",
+"hell",
+"inferno",
+"perdition",
+"pitfall",
+"quarry",
+"stone"
+],
+"pitcher": [
+"ewer",
+"hurler",
+"mound",
+"pitcherful",
+"twirler"
+],
 "planet": [
 "satellite"
 ],
-"plastic": [],
-"plate": [
-"denture",
-"home",
-"plateful",
-"scale",
-"shell"
+"plant": [
+"flora",
+"works"
 ],
-"poem": [],
+"playground": [],
+"poker": [
+"salamander"
+],
 "police": [
 "constabulary",
 "law"
 ],
-"potato": [
-"murphy",
-"spud",
-"tater"
+"pool": [
+"consortium",
+"kitty",
+"pond",
+"puddle",
+"syndicate"
 ],
-"power": [
-"ability",
-"baron",
-"electricity",
-"exponent",
-"force",
-"index",
-"king",
-"magnate",
-"might",
-"mightiness",
-"mogul",
+"pope": [
+"pontiff"
+],
+"port": [
+"embrasure",
+"interface",
+"larboard",
+"porthole"
+],
+"portrait": [
+"portraiture",
+"portrayal"
+],
+"post": [
+"berth",
+"mail",
 "office",
-"powerfulness",
-"superpower",
-"tycoon"
+"place",
+"position",
+"situation",
+"stake",
+"station"
 ],
+"poster": [
+"bill",
+"card",
+"notice",
+"placard",
+"posting"
+],
+"prairie": [],
+"priest": [],
 "prince": [],
 "princess": [],
 "prison": [],
+"pub": [
+"pothouse",
+"saloon",
+"taphouse"
+],
+"pulse": [
+"beat",
+"heartbeat",
+"impulse",
+"pulsation",
+"pulsing"
+],
+"punch": [
+"biff",
+"clout",
+"lick",
+"poke",
+"puncher",
+"slug"
+],
+"pupil": [
+"educatee",
+"schoolchild",
+"student"
+],
+"puppet": [
+"creature",
+"marionette",
+"tool"
+],
 "puzzle": [
 "mystifier",
 "puzzler",
 "teaser"
 ],
 "pyramid": [],
+"quarterback": [],
 "queen": [
 "fag",
 "faggot",
@@ -1404,16 +1773,44 @@
 "queer",
 "tabby"
 ],
-"rabbit": [
-"coney",
-"cony",
-"hare",
-"lapin"
+"quiz": [],
+"racetrack": [
+"racecourse",
+"raceway",
+"track"
+],
+"radar": [
+"radiolocation"
 ],
 "radio": [
 "radiocommunication",
 "tuner",
 "wireless"
+],
+"raft": [
+"batch",
+"deal",
+"flock",
+"hatful",
+"heap",
+"lot",
+"mass",
+"mat",
+"mess",
+"mickle",
+"mint",
+"mountain",
+"muckle",
+"passel",
+"peck",
+"pile",
+"plenty",
+"pot",
+"sight",
+"slew",
+"spate",
+"stack",
+"wad"
 ],
 "rain": [
 "pelting",
@@ -1421,13 +1818,48 @@
 "rainwater"
 ],
 "rainbow": [],
-"religion": [
-"faith"
+"ram": [
+"aries",
+"tup"
+],
+"ranch": [
+"spread"
+],
+"receiver": [
+"liquidator",
+"recipient"
+],
+"recipe": [
+"formula"
+],
+"record": [
+"book",
+"disc",
+"disk",
+"platter"
+],
+"referee": [
+"reader",
+"ref",
+"reviewer"
+],
+"remote": [],
+"reporter": [
+"newsperson"
+],
+"resort": [
+"hangout",
+"haunt",
+"recourse",
+"refuge",
+"repair"
 ],
 "restaurant": [
 "eatery"
 ],
-"rice": [],
+"rider": [
+"passenger"
+],
 "ring": [
 "annulus",
 "band",
@@ -1440,13 +1872,35 @@
 "ringing",
 "tintinnabulation"
 ],
+"riot": [
+"bacchanal",
+"bacchanalia",
+"debauch",
+"debauchery",
+"howler",
+"orgy",
+"rioting",
+"saturnalia",
+"scream",
+"sidesplitter",
+"wow"
+],
 "river": [],
-"road": [
-"route"
+"robbery": [
+"looting"
 ],
 "robot": [
 "automaton",
 "golem"
+],
+"rock": [
+"careen",
+"stone",
+"sway",
+"tilt"
+],
+"rocker": [
+"cradle"
 ],
 "rocket": [
 "arugula",
@@ -1454,15 +1908,45 @@
 "roquette",
 "skyrocket"
 ],
-"roof": [
-"cap",
-"ceiling"
+"rodeo": [],
+"root": [
+"ancestor",
+"antecedent",
+"ascendant",
+"ascendent",
+"base",
+"beginning",
+"etymon",
+"origin",
+"radical",
+"rootage",
+"solution",
+"source",
+"stem",
+"theme"
 ],
 "rope": [
 "circle",
 "roach",
 "roofy",
 "rophy"
+],
+"rubble": [
+"debris",
+"detritus",
+"dust",
+"junk"
+],
+"ruler": [
+"rule",
+"swayer"
+],
+"sailor": [
+"bluejacket",
+"boater",
+"leghorn",
+"panama",
+"skimmer"
 ],
 "salt": [
 "salinity",
@@ -1475,26 +1959,52 @@
 "guts",
 "moxie"
 ],
-"sandwich": [],
 "satellite": [
 "orbiter",
 "planet"
 ],
-"scarf": [],
+"scanner": [],
 "school": [
 "schoolhouse",
 "schooling",
 "schooltime",
 "shoal"
 ],
-"science": [
-"skill"
+"scout": [
+"guide",
+"lookout",
+"pathfinder",
+"picket",
+"sentinel",
+"sentry",
+"spotter",
+"watch"
+],
+"script": [
+"book",
+"hand",
+"handwriting",
+"playscript"
+],
+"seal": [
+"cachet",
+"sealskin",
+"stamp"
 ],
 "secret": [
 "arcanum",
 "enigma",
 "mystery"
 ],
+"seed": [
+"come",
+"cum",
+"ejaculate",
+"germ",
+"semen",
+"source"
+],
+"senator": [],
 "shadow": [
 "apparition",
 "dark",
@@ -1509,8 +2019,13 @@
 "trace",
 "vestige"
 ],
-"shark": [],
 "sheep": [],
+"shelter": [
+"protection"
+],
+"shepherd": [
+"sheepherder"
+],
 "shield": [
 "buckler",
 "carapace",
@@ -1518,27 +2033,44 @@
 "shell"
 ],
 "ship": [],
-"shirt": [],
-"shoe": [
-"horseshoe",
-"skid"
+"shower": [
+"cascade",
+"exhibitioner",
+"exhibitor"
+],
+"shrine": [],
+"shuttle": [
+"bird",
+"birdie",
+"shuttlecock"
 ],
 "silver": [
 "ag",
 "flatware"
 ],
-"skin": [
-"baldhead",
-"baldpate",
-"baldy",
-"cutis",
-"hide",
-"peel",
-"pelt",
-"skinhead",
-"tegument"
+"singer": [
+"vocaliser",
+"vocalist",
+"vocalizer"
 ],
+"skateboard": [],
+"skeleton": [
+"frame",
+"underframe"
+],
+"sketch": [
+"cartoon",
+"resume",
+"study",
+"survey",
+"vignette"
+],
+"ski": [],
 "sky": [],
+"slate": [
+"slating",
+"ticket"
+],
 "smoke": [
 "bullet",
 "dope",
@@ -1556,33 +2088,14 @@
 "smoking",
 "weed"
 ],
-"snake": [
-"auger",
-"hydra",
-"ophidian",
-"serpent"
-],
+"sniper": [],
 "snow": [
 "blow",
 "c",
 "coke",
 "snowfall"
 ],
-"soap": [
-"goop",
-"max",
-"scoop"
-],
 "soccer": [],
-"sock": [
-"drogue",
-"windsock"
-],
-"sofa": [
-"couch",
-"lounge"
-],
-"soldier": [],
 "song": [
 "birdcall",
 "birdsong",
@@ -1591,28 +2104,54 @@
 "sung",
 "vocal"
 ],
-"soup": [],
-"spider": [
-"wanderer"
+"spa": [],
+"spacecraft": [],
+"speaker": [
+"loudspeaker",
+"talker",
+"utterer",
+"verbaliser",
+"verbalizer"
 ],
-"spoon": [
-"spoonful"
+"spiral": [
+"coil",
+"helix",
+"volute",
+"whorl"
 ],
-"spring": [
-"bounce",
-"bound",
-"fountain",
-"give",
-"leap",
-"leaping",
-"outflow",
-"outpouring",
-"saltation",
-"springiness",
-"springtime"
+"splash": [
+"dab",
+"plash",
+"spatter",
+"spattering",
+"splashing",
+"splatter",
+"splattering",
+"stir"
 ],
-"stairs": [
-"steps"
+"spot": [
+"bit",
+"blot",
+"dapple",
+"daub",
+"fleck",
+"maculation",
+"patch",
+"pip",
+"place",
+"point",
+"slur",
+"smear",
+"smirch",
+"smudge",
+"speckle",
+"spotlight",
+"stain",
+"touch"
+],
+"square": [
+"foursquare",
+"lame"
 ],
 "star": [
 "ace",
@@ -1634,11 +2173,20 @@
 "wiz",
 "wizard"
 ],
-"station": [
-"place",
-"post"
+"steam": [],
+"steel": [
+"blade",
+"brand",
+"sword"
 ],
-"statue": [],
+"stomach": [
+"abdomen",
+"belly",
+"breadbasket",
+"tum",
+"tummy",
+"venter"
+],
 "stone": [
 "endocarp",
 "gem",
@@ -1649,26 +2197,20 @@
 "storm": [
 "tempest"
 ],
-"story": [
-"account",
-"chronicle",
-"fib",
-"floor",
-"history",
-"level",
-"narration",
-"narrative",
-"report",
-"storey",
-"tale",
-"taradiddle",
-"tarradiddle"
+"straw": [
+"chaff",
+"husk",
+"shuck",
+"stalk",
+"stubble",
+"wheat"
 ],
-"stranger": [
-"alien",
-"unknown"
+"stream": [
+"current",
+"flow",
+"watercourse"
 ],
-"strawberry": [],
+"studio": [],
 "submarine": [
 "bomber",
 "grinder",
@@ -1681,30 +2223,19 @@
 "wedge",
 "zep"
 ],
-"sugar": [
-"boodle",
-"bread",
-"cabbage",
-"carbohydrate",
-"clams",
-"dinero",
-"dough",
-"gelt",
-"kale",
-"lettuce",
-"lolly",
-"loot",
-"lucre",
-"moolah",
-"pelf",
-"saccharide",
-"scratch",
-"shekels",
-"simoleons",
-"wampum"
-],
-"summer": [
-"summertime"
+"summit": [
+"acme",
+"crest",
+"crown",
+"elevation",
+"height",
+"meridian",
+"peak",
+"pinnacle",
+"superlative",
+"tip",
+"tiptop",
+"top"
 ],
 "sun": [
 "dominicus",
@@ -1712,28 +2243,81 @@
 "sunlight",
 "sunshine"
 ],
+"surf": [
+"breaker",
+"breakers"
+],
+"surgeon": [
+"sawbones"
+],
+"sweat": [
+"effort",
+"exertion",
+"fret",
+"lather",
+"perspiration",
+"stew",
+"sudor",
+"swither",
+"travail"
+],
+"swimmer": [
+"bather",
+"natator"
+],
 "swimming": [
 "swim"
 ],
-"sword": [
-"blade",
-"brand",
-"steel"
+"switch": [
+"permutation",
+"replacement",
+"shift",
+"substitution",
+"switching",
+"transposition"
 ],
-"table": [
-"board",
-"mesa"
+"symphony": [
+"philharmonic"
 ],
-"taxi": [
-"cab",
-"hack",
-"taxicab"
+"tail": [
+"arse",
+"ass",
+"backside",
+"behind",
+"bottom",
+"bum",
+"buns",
+"butt",
+"buttocks",
+"can",
+"derriere",
+"empennage",
+"fanny",
+"fundament",
+"hindquarters",
+"keister",
+"nates",
+"poop",
+"posterior",
+"prat",
+"quarter",
+"rear",
+"rump",
+"seat",
+"shadow",
+"shadower",
+"stern",
+"tooshie",
+"tush"
 ],
-"tea": [
-"teatime"
+"tape": [
+"tapeline",
+"taping"
 ],
-"teacher": [
-"instructor"
+"tattoo": [],
+"tee": [],
+"telegraph": [
+"telegraphy"
 ],
 "telescope": [
 "scope"
@@ -1744,8 +2328,11 @@
 "tv",
 "video"
 ],
+"temple": [
+"synagogue",
+"tabernacle"
+],
 "tennis": [],
-"tent": [],
 "theater": [
 "dramatics",
 "dramaturgy",
@@ -1756,6 +2343,15 @@
 "thief": [
 "stealer"
 ],
+"throne": [
+"can",
+"commode",
+"crapper",
+"pot",
+"potty",
+"stool",
+"toilet"
+],
 "thunder": [
 "boom",
 "roar",
@@ -1764,40 +2360,69 @@
 "skag",
 "smack"
 ],
+"tick": [
+"check",
+"ticking"
+],
 "ticket": [
 "slate",
 "tag"
 ],
-"tiger": [],
-"time": [
-"clip",
-"meter",
-"metre",
-"sentence"
+"tide": [],
+"tobacco": [
+"baccy"
 ],
-"tomato": [],
-"tooth": [],
-"toothbrush": [],
-"towel": [],
-"tower": [
-"column",
-"pillar",
-"towboat",
-"tug",
-"tugboat"
+"tongue": [
+"clapper",
+"glossa",
+"knife",
+"lingua",
+"spit"
+],
+"tool": [
+"cock",
+"creature",
+"dick",
+"instrument",
+"pecker",
+"prick",
+"puppet",
+"putz",
+"shaft"
+],
+"torch": [
+"blowlamp",
+"blowtorch",
+"flashlight"
+],
+"tornado": [
+"crack",
+"twister"
+],
+"tourist": [
+"holidaymaker",
+"tourer"
+],
+"tournament": [
+"tourney"
+],
+"town": [
+"townsfolk",
+"township",
+"townspeople"
 ],
 "toy": [
 "miniature",
 "plaything"
 ],
-"tractor": [],
-"train": [
-"caravan",
-"gear",
-"gearing",
-"geartrain",
-"string"
+"traffic": [
+"dealings"
 ],
+"trail": [
+"lead",
+"track"
+],
+"trainer": [],
 "trap": [
 "ambuscade",
 "ambush",
@@ -1809,40 +2434,53 @@
 "snare",
 "yap"
 ],
+"traveler": [
+"traveller"
+],
 "treasure": [
 "gem"
 ],
+"triangle": [
+"triangulum",
+"trigon",
+"trilateral"
+],
+"tribe": [
+"clan",
+"folk",
+"kin",
+"kindred"
+],
 "trophy": [
 "prize"
-],
-"truck": [
-"motortruck"
 ],
 "trumpet": [
 "cornet",
 "horn",
 "trump"
 ],
-"truth": [
-"accuracy",
-"trueness",
-"verity"
-],
-"tunnel": [
-"burrow"
-],
-"turtle": [
-"turtleneck"
+"twin": [
+"counterpart",
+"gemini",
+"similitude"
 ],
 "umbrella": [],
-"vacation": [
-"holiday"
-],
 "vaccine": [
 "vaccinum"
 ],
 "vampire": [
 "lamia"
+],
+"vet": [
+"veteran",
+"veterinarian",
+"veterinary"
+],
+"video": [
+"picture",
+"telecasting",
+"television",
+"tv"
 ],
 "village": [
 "hamlet",
@@ -1855,18 +2493,11 @@
 "volcano": [
 "vent"
 ],
-"wall": [
-"bulwark",
-"paries",
-"rampart"
-],
-"wallet": [
-"billfold",
-"notecase",
-"pocketbook"
-],
 "war": [
 "warfare"
+],
+"ward": [
+"cellblock"
 ],
 "watch": [
 "lookout",
@@ -1878,25 +2509,21 @@
 "ticker",
 "vigil"
 ],
-"waterfall": [
-"falls"
+"wave": [
+"undulation",
+"wafture",
+"waving"
 ],
-"watermelon": [],
 "wedding": [
 "hymeneals",
 "marriage",
 "nuptials"
 ],
-"weekend": [],
-"whale": [
-"giant",
-"heavyweight",
-"hulk"
-],
 "whistle": [
 "pennywhistle",
 "whistling"
 ],
+"wildlife": [],
 "wind": [
 "fart",
 "farting",
@@ -1912,14 +2539,17 @@
 "twist",
 "winding"
 ],
-"window": [
-"windowpane"
-],
 "wine": [
 "vino"
 ],
-"winter": [
-"wintertime"
+"wing": [
+"annex",
+"annexe",
+"backstage",
+"extension",
+"fender",
+"flank",
+"offstage"
 ],
 "witch": [
 "beldam",
@@ -1949,17 +2579,33 @@
 "whizz",
 "wiz"
 ],
-"wolf": [
-"beast",
-"brute",
-"masher",
-"savage",
-"wildcat"
-],
 "wood": [
 "forest",
 "woods",
 "woodwind"
+],
+"worm": [
+"insect",
+"louse"
+],
+"wrestling": [
+"grapple",
+"grappling",
+"rassling",
+"wrestle"
+],
+"yard": [
+"chiliad",
+"curtilage",
+"g",
+"grand",
+"grounds",
+"k",
+"m",
+"pace",
+"railyard",
+"thou",
+"thousand"
 ],
 "zombie": [
 "automaton",

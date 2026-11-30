@@ -25,6 +25,8 @@ for _, el in ET.iterparse(gzip.open(sys.argv[1]), events=('end',)):
                     members[s.get('synset')].add(w); senses[w].append(s.get('synset'))
         el.clear()
 nouns = list(dict.fromkeys(l.strip().lower() for l in open(os.path.join(HERE, 'nouns.txt')) if l.strip()))
+nouns += [l.split(':')[0].strip().lower() for l in open(os.path.join(HERE, 'double.txt')) if ':' in l and not l.startswith('#')]
+nouns = list(dict.fromkeys(nouns))
 out = {w: sorted({m for s in senses[w] for m in members[s]} - {w}) for w in nouns}
 json.dump(out, open(os.path.join(HERE, 'wordnet_raw.json'), 'w'), indent=0, sort_keys=True)
 open(os.path.join(HERE, 'wordnet_lemmas.txt'), 'w').write('\n'.join(sorted(lemmas)) + '\n')
