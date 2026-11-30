@@ -293,3 +293,9 @@ kbd { font: inherit; font-size: .75em; opacity: .75; border: 1px solid rgba(255,
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
 .tv-hint.guess.right { animation: rightPop .5s ease-out; }
 @keyframes rightPop { 40% { transform: scale(1.03); } }
+/* v17 judge: name buttons only */
+.namegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 16px 0; }
+.gname { font-size: 1.25rem; font-weight: 700; padding: 18px 12px; border-radius: 12px; }
+.gname.ok { background: rgba(62,207,142,.18); border-color: var(--green); color: var(--green); }
+.gotit { display: flex; flex-wrap: wrap; gap: .5em; }
+.gotit span { background: rgba(62,207,142,.15); color: var(--green); border: 2px solid var(--green); border-radius: .5em; padding: .3em .8em; font-size: 1.6em; font-weight: 800; animation: rightPop .5s ease-out; }

@@ -12,7 +12,7 @@ Everything runs in the browser and works offline. The similarity scoring uses bu
 4. Enter player names. You can also add **your own envelope words** (inside jokes, the birthday person's name). Each one is guaranteed to land in someone's envelope.
 5. Click **Practice round first** to have the computer set one word while everyone learns the game (no points), or **Start game**.
 
-The version number (like `v15`) shows on the setup screen and in the TV's top-left corner. If it doesn't match the latest version, hard-refresh (Cmd+Shift+R or Ctrl+Shift+R).
+The version number (like `v17`) shows on the setup screen and in the TV's top-left corner. If it doesn't match the latest version, hard-refresh (Cmd+Shift+R or Ctrl+Shift+R).
 
 ### Using it
 
@@ -30,7 +30,7 @@ The version number (like `v15`) shows on the setup screen and in the TV's top-le
 - **Hint (each stage):** the setter types one-word hints on the laptop until one scores **95%+** similarity. That hint goes on the TV, and so does every miss with its score, so misses give information away too. The goal is to hit 95% quickly with a hint people can't easily crack. Each miss adds **10 seconds** to the clock.
 - After **20** misses, or when time runs out, the game reveals the **closest word** to the hidden word instead, which usually gives it away.
 - **Guess:** once the hint is up, a guess timer starts automatically. Everyone else secretly writes one guess on paper.
-- **Reveal:** the setter taps the name of everyone who wrote the right word. Optionally, type a guess to show it on the TV with its similarity score (right answers, including plurals, are marked automatically).
+- **Reveal:** papers are revealed, and the setter taps the name of everyone who wrote the right word.
 - If anyone is right, they score **1** point and the turn ends. If nobody is right, the setter scores **1 / 2 / 3** and play moves on to the next stage, where the setter needs another 95% hint. Surviving all three stages is worth 6.
 - Scores double from round 2 on. Highest total wins.
 

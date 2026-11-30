@@ -4,7 +4,7 @@
  * Windows sync via BroadcastChannel + postMessage + localStorage (works from file:// and https). */
 (function () {
   'use strict';
-  const VERSION = 'v16';  // bump with the ?v= numbers in index.html on every release
+  const VERSION = 'v17';  // bump with the ?v= numbers in index.html on every release
   const IS_TV = new URLSearchParams(location.search).get('view') === 'tv';
   const KEY_STATE = 'hw-state-v1', KEY_PUB = 'hw-public-v1';
   const $app = document.getElementById('app');
@@ -29,7 +29,7 @@
     let S = load();
     let history = [];
     let tvWin = null;
-    let ui = { peek: false, envelopeOpen: false, msg: '', msgKind: '', focusGuess: 0, showScores: false };
+    let ui = { peek: false, envelopeOpen: false, msg: '', msgKind: '', showScores: false };
 
     function load() { try { return JSON.parse(localStorage.getItem(KEY_STATE)); } catch (e) { return null; } }
     function save() { try { localStorage.setItem(KEY_STATE, JSON.stringify(S)); } catch (e) { } }
@@ -194,24 +194,12 @@
     }
 
     function startGuess() { commit(s => { s.autoGuessAt = null; s.phase = 'guess'; s.endsAt = now() + s.settings.guessSeconds * 1000; s.pausedLeft = null; }); }
-    function toJudge() { ui.focusGuess = 0; commit(s => { s.phase = 'judge'; s.endsAt = null; s.pausedLeft = null; s.guesses = {}; }); }
+    function toJudge() { commit(s => { s.phase = 'judge'; s.endsAt = null; s.pausedLeft = null; s.guesses = {}; }); }
 
     const guessers = () => S.order.length && S.practice
       ? S.players.map((p, i) => i).filter(i => !S.players[i].cpu)
       : S.players.map((p, i) => i).filter(i => i !== S.order[S.pos]);
 
-    // Same word, or its plural/singular, counts as correct
-    function isCorrect(g) {
-      const t = S.word;
-      return g === t || [t + 's', t + 'es', t.replace(/y$/, 'ies')].includes(g) || [g + 's', g + 'es', g.replace(/y$/, 'ies')].includes(t);
-    }
-    function setGuess(i, raw) {
-      const w = HW.normalize(raw);
-      commit(s => {
-        s.guesses = s.guesses || {};
-        s.guesses[i] = w ? { word: w, score: w === s.word ? 100 : engine.score(s.word, w), correct: isCorrect(w) } : { word: '', score: null, correct: false };
-      });
-    }
     function toggleGuess(i) {
       commit(s => { const g = s.guesses[i] || { word: '', score: null, correct: false }; g.correct = !g.correct; s.guesses[i] = g; });
     }
@@ -419,18 +407,12 @@
             ${triesView()}`;
         case 'judge': {
           const G = S.guesses || {}, list = guessers();
+          const any = Object.values(G).some(g => g.correct);
           return `${wordBox()}<h2>Who got it?</h2>
-            <p class="lead">Tap everyone who wrote the right word, then press Enter. Want the TV to show a guess and its score? Type it in the box (optional).</p>
-            <div class="guessrows">${list.map((i, k) => {
-              const g = G[i] || {};
-              const info = g.word ? (g.correct ? 'matches' : g.score != null ? g.score.toFixed(1) + '%' : 'not in list') : '';
-              return `<form class="guessrow" data-guess="${i}" data-k="${k}" autocomplete="off">
-                <button type="button" class="gtoggle ${g.correct ? 'ok' : ''}" data-act="toggleGuess" data-i="${i}">${g.correct ? '✓ ' : ''}${esc(S.players[i].name)}</button>
-                <input data-ginput="${k}" value="${g.word ? esc(g.word) : ''}" placeholder="their guess (optional)" autocapitalize="off" spellcheck="false">
-                <span class="ginfo">${info}</span></form>`;
-            }).join('')}</div>
+            <p class="lead">Tap everyone who wrote the right word.</p>
+            <div class="namegrid">${list.map(i => `<button class="gname ${G[i] && G[i].correct ? 'ok' : ''}" data-act="toggleGuess" data-i="${i}">${G[i] && G[i].correct ? '✓ ' : ''}${esc(S.players[i].name)}</button>`).join('')}</div>
             <p class="small">${S.practice ? 'Practice: no points.' : `Right this stage: +${S.settings.guessPoints[S.stage - 1] * mult()} each. If nobody's right, ${esc(sp.name)} gets +${S.settings.setterPoints[S.stage - 1] * mult()}${S.stage < 3 ? ' and you go to stage ' + (S.stage + 1) : ''}.`}</p>
-            <button class="big primary" data-act="judge" data-primary id="confirmBtn">${Object.values(G).some(g => g.correct) ? 'Confirm' : 'Nobody got it'} ${enterKey}</button>`;
+            <button class="big primary" data-act="judge" data-primary>${any ? 'Confirm' : 'Nobody got it'} ${enterKey}</button>`;
         }
         case 'turnEnd': {
           const lr = S.lastResult;
@@ -573,17 +555,6 @@
       if (hf) {
         hf.onsubmit = e => { e.preventDefault(); submitHint(document.getElementById('hint').value); const i = document.getElementById('hint'); if (i) i.focus(); };
         document.getElementById('hint').focus();
-      }
-      // Guess rows: Enter saves the guess and moves to the next person; after the last, focus Confirm
-      const rows = $app.querySelectorAll('form[data-guess]');
-      rows.forEach(f => f.onsubmit = e => {
-        e.preventDefault();
-        ui.focusGuess = Number(f.dataset.k) + 1;
-        setGuess(Number(f.dataset.guess), f.querySelector('input').value);
-      });
-      if (rows.length && ui.focusGuess > 0) {
-        const next = $app.querySelector(`[data-ginput="${ui.focusGuess}"]`);
-        if (next) next.focus(); else { const c = document.getElementById('confirmBtn'); if (c) c.focus(); }
       }
     }
 
@@ -731,15 +702,11 @@
       });
     }
 
-    // Guesses typed in at the reveal, with their scores
+    // Who got it (tapped on the laptop)
     function guessesView() {
-      if (!P.guesses || !P.guesses.length) return '';
-      return `<div class="tv-hintgroup"><div class="grouplabel">GUESSES</div>${P.guesses.map(g => `
-        <div class="tv-hint guess ${g.correct ? 'right' : ''}">
-          <span class="hw"><span class="who">${esc(g.name)}</span> ${g.word ? esc(g.word) : g.correct ? 'got it!' : '<i>no guess</i>'}</span>
-          <span class="bar"><span style="width:${g.correct ? 100 : g.score || 0}%"></span></span>
-          <span class="pct">${g.correct ? '✓' : g.score != null ? g.score.toFixed(1) + '%' : ''}</span>
-          <span class="tag ${g.correct ? 'ok' : ''}">${g.correct ? 'CORRECT' : ''}</span></div>`).join('')}</div>`;
+      const right = (P.guesses || []).filter(g => g.correct);
+      if (!right.length) return '';
+      return `<div class="tv-hintgroup"><div class="grouplabel">GOT IT</div><div class="gotit">${right.map(g => `<span>✓ ${esc(g.name)}</span>`).join('')}</div></div>`;
     }
 
     function recapView() {
@@ -878,7 +845,7 @@
       <li><b>Hint (each stage):</b> the setter types one-word hints on the laptop until one scores <b>95%+</b> similarity to the hidden word.
         Every miss is shown on the TV with its score too, so the trick is hitting 95% fast with a hint that's hard for people to crack.
         After <b>20</b> misses (or when time runs out) the game reveals the closest word to the hidden word instead, which usually gives it away.</li>
-      <li><b>Guess:</b> everyone else secretly writes one guess on paper before the timer ends. Then the setter types each paper's guess into the laptop; right answers are marked automatically and every guess shows on the TV with its score.</li>
+      <li><b>Guess:</b> everyone else secretly writes one guess on paper before the timer ends. Then the papers are revealed and the setter taps who got it.</li>
       <li>If anyone is right, they score 1 point and the turn ends. If nobody is right, the setter scores (1 / 2 / 3) and play moves to the next stage, where the setter must find another 95% hint.
         Surviving all three stages is worth 6 in total.</li>
       <li>Round 2 scores double. Highest score wins.</li>
