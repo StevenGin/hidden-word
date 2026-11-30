@@ -34,9 +34,10 @@
     // beyond the top N. Helps words with tightly packed neighbors (tomato, garlic, piano).
     this.closeBar = 0.5;
     // Double-meaning words: anchor words per meaning, dominant meaning first (lexicon.js HW_MEANINGS).
-    // A hint that leans toward a secondary meaning gets a small bonus, so both meanings are playable.
+    // Each weaker meaning gets its own allowance: a hint leaning toward it also passes if it is among
+    // the closest secondaryRank words that lean that way. So both meanings are playable, by a fixed amount.
     this.meanings = {};
-    this.secondaryBonus = 3;
+    this.secondaryRank = 20;
     // Ranks are counted among the most common words only, so rare words and misspellings
     // can still be used as hints but don't crowd out normal words at the top.
     this.ref = Math.min(data.ref || 50000, this.words.length);
@@ -66,7 +67,10 @@
   };
 
   Engine.prototype.setMeanings = function (m) { this.meanings = m || {}; this.centroids = {}; };
-  Engine.prototype.setSecondaryBonus = function (b) { b = Number(b); this.secondaryBonus = b >= 0 && b <= 20 ? b : 3; };
+  Engine.prototype.setSecondaryRank = function (k) {
+    k = Math.round(Number(k)); k = k >= 0 && k <= 100 ? k : 20;
+    if (k !== this.secondaryRank) { this.secondaryRank = k; this.cache.clear(); }
+  };
 
   // Unit-length average of a meaning's anchor vectors
   Engine.prototype.centroid = function (anchors) {
@@ -82,8 +86,11 @@
 
   // Which meaning (0 = dominant) a hint leans toward, or -1 if the word has no stored meanings
   Engine.prototype.meaningOf = function (target, word) {
-    const m = this.meanings[target]; if (!m) return -1;
     const i = this.index.get(word); if (i === undefined) return -1;
+    return this.meaningIdx(target, i);
+  };
+  Engine.prototype.meaningIdx = function (target, i) {
+    const m = this.meanings[target]; if (!m) return -1;
     const C = this.centroids[target] || (this.centroids[target] = m.map(a => this.centroid(a)));
     const d = this.dim; let best = -1, bc = -2;
     C.forEach((c, j) => { let s = 0; for (let k = 0; k < d; k++) s += c[k] * this.vecs[i * d + k]; if (s > bc) { bc = s; best = j; } });
@@ -124,7 +131,24 @@
     }
     const RANKS = [1, this.hitRank, Math.max(100, this.hitRank * 4), 1000, 10000];
     const anchors = RANKS.map(r => sorted[Math.min(r, sorted.length) - 1]);
-    const p = { t, anchors, min: sorted[sorted.length - 1], sorted, near };
+    // Closeness can only pass words within twice the top-N, so it can't open up a whole category
+    const closeCap = sorted[Math.min(this.hitRank * 2, sorted.length) - 1];
+    // Per weaker meaning: closeness at rank 1, K and 4K among the counted words leaning that way
+    const mAnchors = [];
+    const M = this.meanings[target], K = this.secondaryRank;
+    if (M && K > 0) {
+      const lists = M.map(() => []), seen = new Set();
+      for (const i of ord) {
+        if (lists.every((l, j) => j === 0 || l.length >= 4 * K)) break;
+        const w = this.words[i], key = this.lemma[i];
+        if ((this.real && this.real[i] === '0') || formClash(target, w) || syn.has(w) || syn.has(this.words[key]) || seen.has(key)) continue;
+        seen.add(key);
+        const j = this.meaningIdx(target, i);
+        if (j > 0 && lists[j].length < 4 * K) lists[j].push(c[i]);
+      }
+      lists.forEach((l, j) => { if (j > 0 && l.length >= 2) mAnchors[j] = [l[0], l[Math.min(K, l.length) - 1], l[l.length - 1]]; });
+    }
+    const p = { t, anchors, min: sorted[sorted.length - 1], sorted, near, closeCap, mAnchors };
     this.cache.set(target, p);
     return p;
   };
@@ -151,10 +175,17 @@
     // Closeness-based score: 95 at the bar, rising to 99.4 at bar + 0.25. Just below the bar it
     // tapers off quickly (to 90 at bar - 0.05) and has no effect further down.
     const b = this.closeBar;
-    const abs = c >= b ? Math.min(99.4, 95 + 4.4 * (c - b) / 0.25) : c >= b - 0.05 ? 95 - 100 * (b - c) : 0;
+    let abs = c >= b ? Math.min(99.4, 95 + 4.4 * (c - b) / 0.25) : c >= b - 0.05 ? 95 - 100 * (b - c) : 0;
+    if (c < p.closeCap) abs = Math.min(abs, 94.9);
     s = Math.max(s, abs);
-    // Secondary-meaning bonus (double-meaning words only), never past 99.4
-    if (this.secondaryBonus > 0 && s < 99.4 && this.meaningOf(target, word) > 0) s = Math.min(99.4, s + this.secondaryBonus);
+    // Weaker meaning of a double-meaning word: scored against that meaning's own closest words
+    const j = p.mAnchors.length ? this.meaningIdx(target, i) : -1;
+    const ma = j > 0 && p.mAnchors[j];
+    if (ma && c >= ma[2]) {
+      const s2 = c >= ma[1] ? Math.min(99.4, 95 + 4.5 * (c - ma[1]) / Math.max(1e-6, ma[0] - ma[1]))
+                            : 88 + 7 * (c - ma[2]) / Math.max(1e-6, ma[1] - ma[2]);
+      s = Math.max(s, s2);
+    }
     return Math.round(Math.min(99.9, Math.max(0, s)) * 10) / 10;
   };
 

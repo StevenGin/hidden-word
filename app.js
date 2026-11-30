@@ -4,7 +4,7 @@
  * Windows sync via BroadcastChannel + postMessage + localStorage (works from file:// and https). */
 (function () {
   'use strict';
-  const VERSION = 'v15';  // bump with the ?v= numbers in index.html on every release
+  const VERSION = 'v16';  // bump with the ?v= numbers in index.html on every release
   const IS_TV = new URLSearchParams(location.search).get('view') === 'tv';
   const KEY_STATE = 'hw-state-v1', KEY_PUB = 'hw-public-v1';
   const $app = document.getElementById('app');
@@ -14,7 +14,7 @@
   try { chan = new BroadcastChannel('hidden-word'); } catch (e) { /* older browsers */ }
 
   const DEFAULTS = {
-    rounds: 2, maxAttempts: 20, hintSeconds: 180, missBonus: 10, guessSeconds: 75, threshold: 95, hitRank: 50, closeBar: 0.5, secondaryBonus: 3, showAttempts: true, autoGuess: true,
+    rounds: 2, maxAttempts: 20, hintSeconds: 180, missBonus: 10, guessSeconds: 75, threshold: 95, hitRank: 50, closeBar: 0.5, secondaryRank: 20, showAttempts: true, autoGuess: true,
     guessPoints: [1, 1, 1], setterPoints: [1, 2, 3], doubleRound2: true,
   };
 
@@ -44,7 +44,7 @@
       if (!history.length) return;
       S = JSON.parse(history.pop());
       if (S && S.autoGuessAt) S.autoGuessAt = null; // after undo, start guessing by hand
-      if (S && S.settings) { engine.setHitRank(S.settings.hitRank); engine.setCloseBar(S.settings.closeBar); engine.setSecondaryBonus(S.settings.secondaryBonus); }
+      if (S && S.settings) { engine.setHitRank(S.settings.hitRank); engine.setCloseBar(S.settings.closeBar); engine.setSecondaryRank(S.settings.secondaryRank); }
       ui.msg = 'Undone.'; ui.msgKind = '';
       save(); publish(); render();
     }
@@ -86,7 +86,7 @@
 
     /* ---------- game actions ---------- */
     function startGame(names, settings) {
-      engine.setHitRank(settings.hitRank); engine.setCloseBar(settings.closeBar); engine.setSecondaryBonus(settings.secondaryBonus);
+      engine.setHitRank(settings.hitRank); engine.setCloseBar(settings.closeBar); engine.setSecondaryRank(settings.secondaryRank);
       // Custom words are guaranteed a place, spread across envelopes; the rest are random
       const custom = shuffle((settings.customWords || []).filter(w => engine.has(w))).slice(0, names.length * 5);
       const pool = shuffle(engine.nouns.filter(w => !custom.includes(w)));
@@ -110,7 +110,7 @@
 
     // Practice: the computer is the setter for one turn; everyone else guesses. Teaches the game.
     function startPractice(names, settings) {
-      engine.setHitRank(settings.hitRank); engine.setCloseBar(settings.closeBar); engine.setSecondaryBonus(settings.secondaryBonus);
+      engine.setHitRank(settings.hitRank); engine.setCloseBar(settings.closeBar); engine.setSecondaryRank(settings.secondaryRank);
       const word = shuffle(engine.nouns.slice())[0];
       engine.profile(word);
       commit(() => {
@@ -375,8 +375,7 @@
           const fresh = ui.envAnimated !== S.round + '-' + S.pos; ui.envAnimated = S.round + '-' + S.pos;
           return `<div class="center"><h2>${esc(sp.name)}, pick your hidden word</h2>
             <div class="env-host small">${envelopeArt('', fresh ? 'opening' : 'open', 0)}</div>
-            <div class="cards ${fresh ? 'deal' : ''}">${left.map((w, i) => `<button class="wcard" style="--i:${i};--n:${left.length}" data-act="choose" data-w="${esc(w)}"><span class="w">${esc(w)}</span>${DOUBLE.has(w) ? '<span class="dbl">two meanings</span>' : ''}</button>`).join('')}</div></div>
-            ${left.some(w => DOUBLE.has(w)) ? '<p class="small">Words marked <b>two meanings</b> can reach 95% through either meaning: hint at one while everyone chases the other.</p>' : ''}
+            <div class="cards ${fresh ? 'deal' : ''}">${left.map((w, i) => `<button class="wcard" style="--i:${i};--n:${left.length}" data-act="choose" data-w="${esc(w)}"><span class="w">${esc(w)}</span></button>`).join('')}</div></div>
             <p class="small">Words you don't pick now stay in your envelope for later rounds.</p>`;
         }
         case 'ready': {
@@ -455,7 +454,7 @@
 
     function renderSetup() {
       const saved = (() => { try { return JSON.parse(localStorage.getItem('hw-setup')) || {}; } catch (e) { return {}; } })();
-      const st = { ...DEFAULTS, ...(saved.v === 7 ? saved.settings : {}) };
+      const st = { ...DEFAULTS, ...(saved.v === 8 ? saved.settings : {}) };
       $app.innerHTML = `
         <main class="setup">
           <h1>Hidden Word <span class="ver">${VERSION}</span></h1>
@@ -477,7 +476,7 @@
               <label>Score a hint must hit (%) <input type="number" id="threshold" min="50" max="100" value="${st.threshold}"></label>
               <label>Words that reach 95% (synonyms and plurals don't count) <input type="number" id="hitRank" min="2" max="200" value="${st.hitRank}"></label>
               <label>…or any hint at least this close (0–1, lower = easier) <input type="number" id="closeBar" min="0.2" max="0.9" step="0.05" value="${st.closeBar}"></label>
-              <label>Bonus % for hints at a double word's other meaning <input type="number" id="secondaryBonus" min="0" max="10" step="0.5" value="${st.secondaryBonus}"></label>
+              <label>Extra words for a double word's other meaning <input type="number" id="secondaryRank" min="0" max="100" value="${st.secondaryRank}"></label>
               <label class="row"><input type="checkbox" id="showAttempts" ${st.showAttempts ? 'checked' : ''}> Show missed tries on the TV</label>
               <label class="row"><input type="checkbox" id="autoGuess" ${st.autoGuess ? 'checked' : ''}> Start guessing automatically after the hint</label>
               <label>Guesser points, stages 1/2/3 <input id="guessPoints" value="${st.guessPoints.join('/')}"></label>
@@ -507,7 +506,7 @@
         const pts = id => { const a = document.getElementById(id).value.split(/[\/,\s]+/).map(Number).filter(n => !isNaN(n)); return a.length === 3 ? a : null; };
         const settings = {
           rounds: num('rounds'), maxAttempts: num('maxAttempts'), missBonus: num('missBonus'), hintSeconds: num('hintSeconds'), guessSeconds: num('guessSeconds'),
-          threshold: num('threshold'), hitRank: num('hitRank'), closeBar: num('closeBar'), secondaryBonus: num('secondaryBonus'), showAttempts: document.getElementById('showAttempts').checked, autoGuess: document.getElementById('autoGuess').checked,
+          threshold: num('threshold'), hitRank: num('hitRank'), closeBar: num('closeBar'), secondaryRank: num('secondaryRank'), showAttempts: document.getElementById('showAttempts').checked, autoGuess: document.getElementById('autoGuess').checked,
           guessPoints: pts('guessPoints'), setterPoints: pts('setterPoints'),
           doubleRound2: document.getElementById('doubleRound2').checked,
         };
@@ -517,7 +516,7 @@
         if (unknown.length) { m.textContent = `Not in the word list (try a more common spelling or another word): ${unknown.join(', ')}`; return; }
         if (custom.length > names.length * 5) { m.textContent = `Too many custom words: ${names.length} players have room for ${names.length * 5}.`; return; }
         settings.customWords = custom;
-        localStorage.setItem('hw-setup', JSON.stringify({ v: 7, names, settings, custom }));
+        localStorage.setItem('hw-setup', JSON.stringify({ v: 8, names, settings, custom }));
         return { names, settings };
       };
       document.getElementById('setupForm').onsubmit = e => {
@@ -596,7 +595,7 @@
       if (b) { e.preventDefault(); b.click(); }
     });
 
-    if (S && S.settings) { engine.setHitRank(S.settings.hitRank); engine.setCloseBar(S.settings.closeBar); engine.setSecondaryBonus(S.settings.secondaryBonus); }
+    if (S && S.settings) { engine.setHitRank(S.settings.hitRank); engine.setCloseBar(S.settings.closeBar); engine.setSecondaryRank(S.settings.secondaryRank); }
     if (S && S.phase !== 'setup' && S.word) engine.profile(S.word);
     render(); publish();
   }

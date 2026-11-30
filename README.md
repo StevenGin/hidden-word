@@ -52,8 +52,10 @@ Raw similarity numbers mean different things for different words, so scores are 
 
 Two extras on top of the rank:
 
-- **The closeness bar.** A hint also scores 95%+ if its raw similarity is at least **0.5**, even beyond the top 50. That helps words whose neighbors are packed tightly (tomato, garlic, piano), where the 60th-closest word can still be a great hint. It only adds passes; it never lowers a score.
-- **The secondary-meaning bonus.** For double-meaning words, the game knows which meaning dominates in the data (for *bass*, the guitar; for *mouse*, the computer). Hints that lean toward a weaker meaning get **+3%**, so both meanings are playable: *stocks* for bull, *wicker* for basket, *walrus* for seal.
+- **The closeness bar.** A hint also scores 95%+ if its raw similarity is at least **0.5**, as long as it's within the top 100. That helps words whose neighbors are packed tightly (piano, church), without opening up a whole category.
+- **The weaker meaning's own top 20.** For double-meaning words, the game knows which meaning dominates in the data (for *bass*, the guitar; for *mouse*, the computer). A hint that leans toward a weaker meaning also passes if it's among the **20 closest words leaning that way**, so both meanings are playable by a fixed amount: *trout* or *walleye* for bass, *stocks* for bull, *walrus* for seal.
+
+Altogether, each hidden word has roughly 50–110 common words that pass (a median of about 65), plus rare words and names that are as close as those, which people seldom type.
 
 Ranks count only distinct real words, so these don't use up a spot:
 
@@ -91,7 +93,7 @@ Limits: static word vectors still rate "siblings" close, so cat–dog clears 95%
 
 ### The hidden-word pool
 
-`tools/nouns.txt` holds everyday nouns, and `tools/double.txt` holds 62 double-meaning ones. There are 255 hidden words in total, and every envelope gets at least two double-meaning words, marked **two meanings** on the envelope screen. A setter can hint at one meaning while everyone chases the other.
+`tools/nouns.txt` holds everyday nouns, and `tools/double.txt` holds 62 double-meaning ones. There are 255 hidden words in total, and every envelope gets at least two double-meaning words (players aren't told which ones). A setter can hint at one meaning while everyone chases the other.
 
 **Words whose closest words are all "more of the same kind" were removed.** *Cat*'s closest words are just other animals, and *coffee*'s are just other drinks, which makes for flat hints. For each word, the game checked what share of its 50 closest words are synonyms or nouns in the same WordNet category (animal, food, artifact and so on). 109 words at 70% or higher were dropped, including most animals, foods, fruits, rooms and vehicles. Double-meaning words were kept regardless. The words that remain have more varied neighbors: *funeral* (mourners, casket, cemetery), *campfire* (embers, cookout), *rainbow* (shimmering, sparkly, pink).
 
